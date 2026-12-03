@@ -68,6 +68,14 @@ The `/voting` page renders `VotingProjectCard` components for each eligible proj
 - A reasoning textarea
 - A submit button that is disabled until the total equals 10
 
+### Standalone presentation demo
+
+The local standalone project at `D:/nethack-voting-demo` isolates the voting interface in a separate Nuxt 4 app with Nuxt UI and Tailwind CSS. It is not part of the main application build.
+
+Run `bun install` and `bun run dev` in that directory, then open `http://127.0.0.1:3001` (or `/voting`). The original page and project-card templates, wording, Material Symbols icons, global styles, font, UI configuration, and content width are preserved. Six fictional projects and in-memory submission replace the API. The original ten-star allocation, five-star project maximum, AI-use disclosures, reasoning, native confirmation, notification, and Update vote behavior remain. Fictional projects have no real links, so Repo and Demo use their original disabled state. No presentation toolbar, custom header, previews, sidebar, or review modal is added; the full site navigation and footer are outside the isolated page.
+
+Ballot state exists only in memory in the current tab and resets on reload. No votes are sent to a server. No authentication, API, database, or environment variables are required. `bun run build` generates static output in `.output/public`.
+
 ### API Endpoints
 
 | Method | Path | Auth | Description |

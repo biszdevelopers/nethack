@@ -200,6 +200,22 @@ The page omits unrelated event participation figures so judges can focus on thei
 
 **Layout:** `default`
 
+### Standalone judging presentation
+
+The separate local Nuxt app at `D:/nethack-judging-page` preserves the judging workspace, overview, history, component templates, styles, icons, wording, and rubric logic. Apart from a startup information overlay, it adds no custom presentation controls and excludes the surrounding site's navigation and footer.
+
+Run `bun install` and `bun run dev` in that directory, then open `http://127.0.0.1:3002`. Both `/` and `/judging/continue` open the original scoring workspace; `/judging` opens progress, and `/judging/history/1` shows finalized practice evaluations. Six fictional projects use the presentation rubric for both tracks: Application of technology (25%), Originality (25%), Presentation (20%), On topic (15%), and Usability (15%), each scored 0–4 with a normalized total of 100. This demo rubric is defined in `shared/rubric.ts` within the standalone app; the main application rubric is unchanged. The local data adapter handles draft save/resume, finalization, evaluated flags, progress, and history entirely in memory. Reload resets all drafts and evaluations. No authentication, network API, database, credentials, or environment variables are needed. `bun run build` generates static output in `.output/public`.
+
+Score choices show criterion-specific tooltips on hover and keyboard focus using the supplied Superior (4), Pass (3), Needs Improvement (2), and No Evidence (1) descriptions. Zero remains selectable with a generic “No points awarded for this criterion” tooltip. Criteria start unselected. The existing normalized formula maps 0 to 0% and 4 to 100% of a criterion’s weight; scores below 0 or above 4 are invalid. Tooltip text is defined in `RUBRIC_SCORE_DESCRIPTIONS` in the standalone app’s `shared/rubric.ts`.
+
+The standalone judging app also opens with a dismissible information overlay. Its editable stub title, description, and message live in `app/components/DemoInfoModal.vue` in that app. It appears once per full page load, stays dismissed during route navigation, and reappears after reload. The underlying original judging interface is unchanged.
+
+The standalone app also places a red outlined **Flag an issue** button directly below **Review evaluation**. A popup form offers visible team member names, a project that is not publicly accessible or usable, offensive/inappropriate content, and Other. The category is required; additional information is optional. Submission records the current project ID, category, details, and time in browser memory and shows a demo confirmation. Canceling records nothing. Reports are not sent to organizers, do not block grading, and reset on reload.
+
+For a movable Linux distribution of this standalone demo, run `bun run package:demo` in `D:/nethack-judging-page`. The timestamped archive and SHA-256 checksum appear in `releases/`. Extract the archive on Linux with Node.js 24+ installed, enter `nethack-judging-demo`, and run `sh start.sh`. Open `http://<server-ip>:3002`; optional `HOST` and `PORT` overrides are supported. Assets resolve relative to the bundled server, so the folder can be moved or renamed. No dependency installation, database, source checkout, or build is needed on Linux. Node.js is the only runtime prerequisite and is not included. This is static file hosting; evaluations and flags remain in browser memory.
+
+The standalone judging workspace displays **Calculated score** out of 100 directly below the rubric. This live value updates on every score selection using the same weighted calculation as the review modal and rounds to two decimal places. Unselected criteria contribute zero; the existing requirement to complete every criterion before review remains in place.
+
 ### `/judging/history/:seasonId`
 
 **File:** `app/pages/judging/history/[seasonId].vue`

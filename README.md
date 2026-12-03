@@ -20,6 +20,20 @@ The official website for the **BIBS-C Network Hackathon**. Full-stack Nuxt 4 app
 | Linting | @nuxt/eslint + Oxfmt |
 | Animation | GSAP with ScrollTrigger (showcase pages) |
 
+## Standalone Presentation Apps
+
+A separate presentation-only Nuxt app is available locally at `D:/nethack-voting-demo`. Run `bun install` and `bun run dev` from that directory, then open `http://127.0.0.1:3001`. It preserves the original voting page template, styles, icons, wording, and interactions, with six fictional projects and in-memory submission replacing the API. No extra presentation controls, backend, authentication, database, or environment variables are included. The demo is a separate project and is not included in this repository's build.
+
+A separate judging presentation app is available locally at `D:/nethack-judging-page`. Run `bun install` and `bun run dev` there, then open `http://127.0.0.1:3002`. It preserves the original judging workspace, rubric controls, draft indicators, project navigation, review modal, progress overview, and history views. Six fictional projects and browser-only drafts and evaluations replace the backend; reload to reset. A dismissible information overlay appears on load; no login, database, or environment variables are required. This separate app is not included in this repository's build.
+
+Both demo judging tracks use Application of technology (25%), Originality (25%), Presentation (20%), On topic (15%), and Usability (15%), scored 0–4 per criterion. Score options display criterion-specific descriptions on hover and keyboard focus, and begin unselected. The judging demo opens with a dismissible information overlay; edit its stub copy in `app/components/DemoInfoModal.vue` within the standalone app. It appears on initial load and reload, and stays dismissed during route navigation.
+
+The standalone judging demo includes a red outlined **Flag an issue** button below **Review evaluation**. Its popup collects a required issue category and optional details; flags are recorded only in the demo tab and are not sent to organizers.
+
+The judging demo can also be bundled with `bun run package:demo` from `D:/nethack-judging-page`. Its `releases/` archive contains static assets and a dependency-free Node server. On Linux with Node.js 24+, extract it and run `sh start.sh` in the extracted `nethack-judging-demo` folder; open `http://<server-ip>:3002`. No dependencies, database, or rebuild are needed on the destination. `HOST` and `PORT` optionally control the bind address and port.
+
+The judging demo displays a live **Calculated score** out of 100 directly below its rubric. It updates immediately as selections change and uses the review modal's weighted calculation, rounded to two decimal places.
+
 ## Season Showcases
 
 The public `/showcase` page collects the season showcases in one place. The current featured experience, Beneath the Surface, lives at `/showcase/beneath-the-surface`; the previous Signal experience lives at `/showcase/signal`. Beneath the Surface loads archived project metadata from `/api/teams?season_id=1` and presents the top three Junior and top three Senior projects as six full-screen, project-specific chapters. GSAP and ScrollTrigger provide the desktop scroll choreography, while mobile and reduced-motion visitors receive a natural, non-pinned reading experience.
