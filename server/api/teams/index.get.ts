@@ -12,7 +12,7 @@ export default defineEventHandler(
         const query = await getValidatedQuery(event, GetTeamsQuery.parse);
 
         if (query.judging) {
-            const judge = await requireUser(event, NethackPermissions.Judging.assignmentsRead);
+            const judge = await requireUser(event, NethackPermissions.Evaluations.read);
             const userID = judge.id;
 
             const hackathon = await getHackathon(event);

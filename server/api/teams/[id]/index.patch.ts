@@ -8,7 +8,7 @@ export default defineEventHandler(
     applyRateLimit(async (event) => {
         const { id } = await getValidatedRouterParams(event, TeamIdParams.parse);
 
-        const user = await requireUser(event, NethackPermissions.Projects.updateOwn);
+        const user = await requireUser(event, NethackPermissions.Projects.update);
         if (user?.team_id !== id) {
             throw createError({
                 status: 403,
@@ -25,6 +25,7 @@ export default defineEventHandler(
         }
 
         const payload = await readValidatedBody(event, UpdateTeamRequest.parse);
+        if (payload.name !== undefined) await requireUser(event, NethackPermissions.Teams.update);
 
         // Only the active season's team is editable; an archived team is
         // readable history, not a draft.

@@ -28,7 +28,7 @@ export default defineEventHandler(
             return {
                 user: { id: session.userId },
                 expiresAt: session.tokens.accessTokenExpiresAt,
-                permissions: effectiveNethackPermissions(payload.permissions, user),
+                permissions: effectiveNethackPermissions(payload.permissions),
             };
         } catch (error) {
             clearBasisAuthUserSession(event);

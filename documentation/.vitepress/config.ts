@@ -45,7 +45,6 @@ export default defineConfig({
                         { text: "Testing", link: "/guide/testing" },
                         { text: "Documentation Site", link: "/guide/documentation-site" },
                         { text: "Migration from main", link: "/guide/migration-from-main" },
-                        { text: "Voting", link: "/guide/voting-and-elections" },
                     ],
                 },
             ],
@@ -79,7 +78,6 @@ export default defineConfig({
                         { text: "API Reference", link: "/backend/api-reference" },
                         { text: "Server Utilities", link: "/backend/server-utilities" },
                         { text: "Plugins & Middleware", link: "/backend/plugins-middleware" },
-                        { text: "Debug & AI", link: "/backend/debug-and-ai" },
                     ],
                 },
             ],
@@ -102,10 +100,6 @@ export default defineConfig({
                     items: [
                         { text: "Security", link: "/deployment/security" },
                         { text: "PostgreSQL & VPS", link: "/deployment/postgresql-migration" },
-                        {
-                            text: "Protected Documentation",
-                            link: "/deployment/protected-documentation",
-                        },
                         { text: "Rate Limiting", link: "/deployment/rate-limiting" },
                         { text: "Performance", link: "/deployment/performance" },
                     ],

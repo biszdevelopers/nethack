@@ -75,10 +75,10 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
                 <LargeCountdown :date="endDate" label="Hackathon ends" />
             </li>
             <li v-if="status === 'in_progress' && hasVotingStart">
-                <LargeCountdown :date="votingStartDate" label="Voting starts" />
+                <LargeCountdown :date="votingStartDate" label="Judging starts" />
             </li>
             <li v-if="status === 'voting' && hasVotingEnd">
-                <LargeCountdown :date="votingEndDate" label="Voting ends" />
+                <LargeCountdown :date="votingEndDate" label="Judging ends" />
             </li>
             <li v-if="status === 'voting' && hasResultsOpen">
                 <LargeCountdown :date="resultsOpenDate" label="Results released" />
@@ -105,12 +105,12 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
                         <span v-else>To be announced</span>
                     </li>
                     <li>
-                        {{ "" }}* Voting starts:{{ "     " }}
+                        {{ "" }}* Judging starts:{{ "     " }}
                         <DateTime v-if="hasVotingStart" :date="votingStartDate" />
                         <span v-else>To be announced</span>
                     </li>
                     <li>
-                        {{ "" }}* Voting ends:{{ "       " }}
+                        {{ "" }}* Judging ends:{{ "       " }}
                         <DateTime v-if="hasVotingEnd" :date="votingEndDate" />
                         <span v-else>To be announced</span>
                     </li>
@@ -152,13 +152,6 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
                     last year's network hackathon!
                 </ULink>
                 Maybe you'll find inspiration there.
-            </li>
-            <li>
-                * Check out
-                <ULink href="/rules" class="inline-flex min-h-11 items-center">
-                    the rules for the hackathon
-                </ULink>
-                and start planning your project accordingly.
             </li>
         </ul>
     </div>

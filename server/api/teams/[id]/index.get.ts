@@ -8,7 +8,12 @@ export default defineEventHandler(
     applyRateLimit(async (event) => {
         const user = await optionalUser(event);
         const { id } = await getValidatedRouterParams(event, TeamIdParams.parse);
-        const isMember = user?.team_id === id;
+        const isMember =
+            user?.team_id === id &&
+            hasNethackPermission(
+                event.context.oauth2?.permissions,
+                NethackPermissions.Projects.read,
+            );
 
         const team = await getTeam(event, id, true);
 
@@ -28,7 +33,7 @@ export default defineEventHandler(
             (evaluationsByTeam.get(team.id) ?? 0) >= MIN_PUBLIC_FEEDBACK_REVIEWERS;
         const privileged = hasNethackPermission(
             event.context.oauth2?.permissions,
-            NethackPermissions.Judging.resultsRead,
+            NethackPermissions.Projects.Review.read,
         );
 
         // Draft submissions are private to the team and the judging staff.

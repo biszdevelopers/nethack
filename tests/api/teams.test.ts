@@ -438,7 +438,7 @@ describe("GET /api/teams/:id", () => {
         const event = createEvent({
             context: {
                 drizzle: ctx.drizzle,
-                oauth2: { permissions: ["nethack.Judging.resultsRead"] },
+                oauth2: { permissions: ["Nethack.Projects.Review.read"] },
             },
         });
 
@@ -477,7 +477,7 @@ describe("GET /api/teams/:id", () => {
 
     it("shows score and rank for a member when the season toggles are on", async () => {
         resetTestContext(ctx);
-        seedHackathon(ctx);
+        seedHackathon(ctx, { results_published: 1, show_scores: 1, show_ranking: 1 });
         const season = seedSeason(ctx, {
             results_published: 1,
             show_scores: 1,
@@ -568,7 +568,7 @@ describe("GET /api/teams/:id", () => {
             createEvent({
                 context: {
                     drizzle: ctx.drizzle,
-                    oauth2: { permissions: ["nethack.Judging.resultsRead"] },
+                    oauth2: { permissions: ["Nethack.Projects.Review.read"] },
                 },
             }),
         );
@@ -588,7 +588,7 @@ describe("GET /api/teams/:id", () => {
 
     it("shows rank in the public team listing when the season toggle is on", async () => {
         resetTestContext(ctx);
-        seedHackathon(ctx);
+        seedHackathon(ctx, { results_published: 1, show_scores: 1, show_ranking: 1 });
         const season = seedSeason(ctx, {
             results_published: 1,
             show_ranking: 1,
@@ -646,9 +646,9 @@ describe("GET /api/teams/:id", () => {
         expect(result[0].rank).toBeNull();
     });
 
-    it("binds listing rank visibility to each team's own season, not the live season", async () => {
+    it("uses cached singleton visibility for every season and ignores stored season switches", async () => {
         resetTestContext(ctx);
-        seedHackathon(ctx, { show_ranking: 1 });
+        seedHackathon(ctx, { results_published: 1, show_ranking: 1 });
         const liveSeason = seedSeason(ctx, {
             name: "Live Season",
             results_published: 1,
@@ -667,6 +667,7 @@ describe("GET /api/teams/:id", () => {
             project_submitted: 1,
         });
         seedTeamEvaluations(ctx, liveTeam, 3);
+        seedTeamEvaluations(ctx, oldTeam, 3);
         ctx.drizzle.update(teams).set({ rank: 1 }).where(eq(teams.id, liveTeam.id)).run();
         ctx.drizzle.update(teams).set({ rank: 2 }).where(eq(teams.id, oldTeam.id)).run();
 
@@ -676,7 +677,7 @@ describe("GET /api/teams/:id", () => {
 
         mockQueryState.value = { season_id: String(oldSeason.id) };
         const oldResult = await listHandler(createEvent());
-        expect(oldResult[0].rank).toBeNull();
+        expect(oldResult[0].rank).toBe(2);
     });
 });
 
@@ -920,7 +921,7 @@ describe("GET /api/teams/:id/users", () => {
             name: "Alice",
             team_id: team.id,
             role: "participant",
-            profile_theme: "emoji|🚀",
+            profile_theme: "emoji|馃殌",
             profile_picture: "https://example.com/avatar.png",
         });
 
@@ -1087,7 +1088,7 @@ describe("POST /api/teams/:id/users", () => {
         });
     });
 
-    it("refuses staff accounts", async () => {
+    it("does not restrict participation based on inert legacy staff flags", async () => {
         const team = seedTeam(ctx, { name: "Team" });
         seedUser(ctx, { email: "owner@basischina.com", team_id: team.id });
         seedUser(ctx, { email: "judge@basischina.com", is_admin: 1 });
@@ -1096,9 +1097,8 @@ describe("POST /api/teams/:id/users", () => {
         mockParams.values["id"] = String(team.id);
         mockBody.value = { email: "judge@basischina.com" };
 
-        await expect(addMemberHandler(createEvent())).rejects.toMatchObject({
-            statusCode: 403,
-            message: "Staff accounts cannot join a participant team",
+        await expect(addMemberHandler(createEvent())).resolves.toMatchObject({
+            message: "Invitation sent",
         });
     });
 

@@ -40,10 +40,10 @@ if (!hackathon.value?.is_judging_open) {
 const { user, error: userError } = await useApiUser();
 const { can } = useNethackPermissions();
 if (userError.value) throw userError.value;
-if (!can(NethackPermissions.Judging.assignmentsRead)) {
+if (!can(NethackPermissions.Evaluations.read)) {
     throw await navigateTo("/");
 }
-if (!can(NethackPermissions.Judging.scoresWriteAssigned)) {
+if (!can(NethackPermissions.Evaluations.create)) {
     throw await navigateTo("/judging");
 }
 
@@ -55,7 +55,7 @@ const [queueFetch, summaryFetch, rubricFetch] = await Promise.all([
             server: false,
         },
     ),
-    useApiFetch<GetBallotSummaryResponse>("/api/ballot/summary", { server: false }),
+    useApiFetch<GetJudgingSummaryResponse>("/api/judging/summary", { server: false }),
     useApiFetch<JudgingRubric>("/api/judging/rubric", { server: false }),
 ]);
 

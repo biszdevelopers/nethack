@@ -9,7 +9,7 @@ export default defineEventHandler(
             TeamUserParams.parse,
         );
 
-        const currentUser = await requireUser(event, NethackPermissions.Teams.membersRemoveOwn);
+        const currentUser = await requireUser(event, NethackPermissions.Teams.Members.delete);
         if (currentUser?.team_id !== teamID) {
             throw createError({
                 status: 403,

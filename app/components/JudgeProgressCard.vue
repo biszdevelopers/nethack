@@ -2,7 +2,7 @@
 import { computed } from "vue";
 
 const props = defineProps<{
-    season: BallotSummaryItem;
+    season: JudgingSummaryItem;
 }>();
 
 const progress = computed(() =>

@@ -5,7 +5,7 @@ definePageMeta({
 });
 
 useHead({
-    title: `Dashboard | ${WEBSITE_NAME}`,
+    title: `Teams | ${WEBSITE_NAME}`,
 });
 
 const { data: hackathon, error: hackathonError } = await useApiFetch("/api/seasons/active", {
@@ -63,18 +63,12 @@ const actions = ref([
         to: "/dashboard/teams",
         icon: "i-heroicons-users-solid",
     },
-    {
-        title: "View your results",
-        description: "View the results of the hackathon.",
-        to: "/dashboard/results",
-        icon: "i-lucide-trophy",
-    },
 ]);
 </script>
 
 <template>
     <div>
-        <h1 class="sr-only">Dashboard</h1>
+        <h1 class="sr-only">Teams</h1>
         <div v-if="!data?.team">
             <p class="mb-4">
                 Welcome
@@ -145,14 +139,14 @@ const actions = ref([
                 <span class="bold">{{ data.name || data.email }}</span>
                 !
                 <template v-if="hackathon?.status === 'not_started'">
-                    The hackathon hasn't started yet - please check the timer on the home page!
+                    The hackathon hasn't started yet - you can manage your team while you wait.
                 </template>
                 <template v-else-if="hackathon?.status === 'in_progress'">
                     The hackathon is in progress -
                     <span class="glow">HACK AWAY!</span>
                 </template>
                 <template v-else-if="hackathon?.status === 'voting'">
-                    The hackathon is completed, and judging and peer voting is underway!
+                    The hackathon is completed, and judging is underway!
                 </template>
                 <template v-else-if="hackathon?.status === 'finished'">
                     The hackathon is completed, and the scores are released!
@@ -161,11 +155,6 @@ const actions = ref([
                     The hackathon is paused as the organizers figure out the secrets of the
                     universe... Please check back later!
                 </template>
-            </p>
-            <p class="mb-4">
-                Please review the
-                <ULink href="/rules" class="underline">rules page</ULink>
-                for the most up-to-date rules and requirements.
             </p>
 
             <h2 class="text-3xl bold mb-4">Your project</h2>
@@ -180,68 +169,3 @@ const actions = ref([
         </template>
     </div>
 </template>
-
-<style scoped>
-@keyframes shimmer {
-    0% {
-        background-position: 0% 50%;
-    }
-    50% {
-        background-position: 100% 50%;
-    }
-    100% {
-        background-position: 0% 50%;
-    }
-}
-
-.metallic-gold {
-    background: linear-gradient(
-        135deg,
-        #ffd700 0%,
-        #ffa500 25%,
-        #ffd700 50%,
-        #ffa500 75%,
-        #ffd700 100%
-    );
-    background-size: 200% 200%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
-    animation: shimmer 3s ease-in-out infinite;
-}
-
-.metallic-silver {
-    background: linear-gradient(
-        135deg,
-        #e8e8e8 0%,
-        #c0c0c0 25%,
-        #e8e8e8 50%,
-        #c0c0c0 75%,
-        #e8e8e8 100%
-    );
-    background-size: 200% 200%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
-    animation: shimmer 3s ease-in-out infinite;
-}
-
-.metallic-bronze {
-    background: linear-gradient(
-        135deg,
-        #cd7f32 0%,
-        #b87333 25%,
-        #df9953 50%,
-        #b87333 75%,
-        #cd7f32 100%
-    );
-    background-size: 200% 200%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
-    animation: shimmer 3s ease-in-out infinite;
-}
-</style>

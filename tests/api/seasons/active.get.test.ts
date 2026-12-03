@@ -77,18 +77,6 @@ describe("GET /api/seasons/active", () => {
         expect(result).toHaveProperty("judging_open", true);
     });
 
-    it("reports voting open only while the voting toggle is on", async () => {
-        resetTestContext(ctx);
-        seedHackathon(ctx, { status: "voting", voting_enabled: 0 });
-        seedSeason(ctx);
-        expect(await handler(createEvent())).toHaveProperty("is_voting_open", false);
-
-        resetTestContext(ctx);
-        seedHackathon(ctx, { status: "voting", voting_enabled: 1 });
-        seedSeason(ctx);
-        expect(await handler(createEvent())).toHaveProperty("is_voting_open", true);
-    });
-
     it("lets the judging toggle dictate state even when results are published", async () => {
         resetTestContext(ctx);
         seedHackathon(ctx, { status: "voting", judging_open: 1, results_published: 1 });

@@ -85,17 +85,17 @@ describe("security headers middleware", () => {
         const docsRoot = createMockEvent("/docs");
         await middleware(docsRoot);
 
-        expect(docsRoot.node.res.getHeader("x-frame-options")).toBe("SAMEORIGIN");
+        expect(docsRoot.node.res.getHeader("x-frame-options")).toBe("DENY");
         expect(docsRoot.node.res.getHeader("content-security-policy")).toContain(
-            "frame-ancestors 'self'",
+            "frame-ancestors 'none'",
         );
 
         const docs = createMockEvent("/docs/guide/getting-started");
         await middleware(docs);
 
-        expect(docs.node.res.getHeader("x-frame-options")).toBe("SAMEORIGIN");
+        expect(docs.node.res.getHeader("x-frame-options")).toBe("DENY");
         expect(docs.node.res.getHeader("content-security-policy")).toContain(
-            "frame-ancestors 'self'",
+            "frame-ancestors 'none'",
         );
 
         const lookalike = createMockEvent("/docsomething");

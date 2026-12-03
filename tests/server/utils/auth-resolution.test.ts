@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NethackPermissions } from "~~/shared/permissions";
+import { getNethackPermissions, NethackPermissions } from "~~/shared/permissions";
 
 const mocks = vi.hoisted(() => ({
     verify: vi.fn(),
@@ -30,7 +30,7 @@ const payload = {
     type: "access_token" as const,
     client_id: "basishacks",
     scope: "openid nethack.access",
-    permissions: [NethackPermissions.Teams.list],
+    permissions: [NethackPermissions.Teams.Directory.read],
 };
 const user = { id: 7, auth_issuer: payload.iss, auth_subject: payload.sub };
 
@@ -58,14 +58,14 @@ describe("authenticated user resolution", () => {
         expect(mocks.resolve).toHaveBeenCalledWith(request, payload);
         expect(request.context.oauth2).toMatchObject({
             payload,
-            permissions: payload.permissions,
+            permissions: getNethackPermissions(payload.permissions),
             user,
         });
     });
 
-    it("resolves the local user before rejecting a missing permission so local admins still work", async () => {
+    it("resolves identity before rejecting a missing elevated granular grant", async () => {
         await expect(
-            requireUser(event(), NethackPermissions.Projects.submitOwn),
+            requireUser(event(), NethackPermissions.Projects.Review.read),
         ).rejects.toMatchObject({
             statusCode: 403,
             statusMessage: "insufficient_permission",

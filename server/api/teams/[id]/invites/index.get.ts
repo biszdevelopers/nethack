@@ -6,7 +6,7 @@ export default defineEventHandler(
     applyRateLimit(async (event) => {
         const { id: teamID } = await getValidatedRouterParams(event, TeamIdParams.parse);
 
-        const currentUser = await requireUser(event, NethackPermissions.Teams.membersAddOwn);
+        const currentUser = await requireUser(event, NethackPermissions.Teams.Invitations.read);
         if (currentUser?.team_id !== teamID) {
             throw createError({
                 status: 403,

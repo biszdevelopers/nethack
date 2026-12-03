@@ -42,7 +42,7 @@ export default defineEventHandler(
         const resolveVisibility = await getScoreRankVisibilityResolver(event);
         const privileged = hasNethackPermission(
             event.context.oauth2?.permissions,
-            NethackPermissions.Judging.resultsRead,
+            NethackPermissions.Projects.Review.read,
         );
         const optionsFor = (t: Team) => {
             const visibility = resolveVisibility(t.season_id);

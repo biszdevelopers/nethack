@@ -10,7 +10,7 @@ const ParamsSchema = z.object({ teamId: PositiveIntParam });
 
 export default defineEventHandler(
     applyRateLimit(async (event) => {
-        const judge = await requireUser(event, NethackPermissions.Judging.scoresWriteAssigned);
+        const judge = await requireUser(event, NethackPermissions.Evaluations.delete);
         const { teamId } = await getValidatedRouterParams(event, ParamsSchema.parse);
         if (!isJudgingOpen(await getHackathon(event))) {
             throw createError({ statusCode: 409, message: "Judging is not open" });

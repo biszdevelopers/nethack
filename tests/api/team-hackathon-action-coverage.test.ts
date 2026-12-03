@@ -26,7 +26,6 @@ let ctx: TestContext;
 let listTeams: any;
 let updateTeam: any;
 let submitTeam: any;
-let updateHackathon: any;
 
 beforeAll(async () => {
     setupNitroGlobals();
@@ -68,7 +67,6 @@ beforeAll(async () => {
     listTeams = (await import("~~/server/api/teams/index.get")).default;
     updateTeam = (await import("~~/server/api/teams/[id]/index.patch")).default;
     submitTeam = (await import("~~/server/api/teams/[id]/submit.post")).default;
-    updateHackathon = (await import("~~/server/api/admin/hackathon/index.patch")).default;
 });
 
 beforeEach(async () => {
@@ -305,60 +303,5 @@ describe("POST /api/teams/:id/submit action edges", () => {
         await expect(submitTeam(event())).rejects.toThrow();
         const unchanged = ctx.drizzle.select().from(teams).where(eq(teams.id, team.id)).get();
         expect(unchanged?.project_submitted).toBe(0);
-    });
-});
-
-describe("PATCH /api/admin/hackathon action edges", () => {
-    it("updates an inactive season without changing the global event settings", async () => {
-        const oldSeason = seedSeason(ctx, { name: "Previous season", is_active: 0 });
-        const timestamps = {
-            start_timestamp: 101,
-            end_timestamp: 202,
-            voting_start_timestamp: 303,
-            voting_end_timestamp: 404,
-            results_open_timestamp: 505,
-        };
-        ctx.drizzle.update(seasons).set(timestamps).where(eq(seasons.id, oldSeason.id)).run();
-        ctx.drizzle.update(hackathon).set(timestamps).where(eq(hackathon.id, 1)).run();
-        mockBody.value = { season_id: oldSeason.id, show_scores: 1 };
-
-        const result = await updateHackathon(event());
-        const savedSeason = ctx.drizzle
-            .select()
-            .from(seasons)
-            .where(eq(seasons.id, oldSeason.id))
-            .get();
-        const global = ctx.drizzle.select().from(hackathon).where(eq(hackathon.id, 1)).get();
-        expect(savedSeason?.show_scores).toBe(1);
-        expect(savedSeason).toMatchObject(timestamps);
-        expect(global?.show_scores).toBe(0);
-        expect(global).toMatchObject(timestamps);
-        expect(result.hackathon.show_scores).toBe(0);
-    });
-
-    it("preserves omitted timestamps while honoring explicit zero and null clears", async () => {
-        const timestamps = {
-            start_timestamp: 101,
-            end_timestamp: 202,
-            voting_start_timestamp: 303,
-            voting_end_timestamp: 404,
-            results_open_timestamp: 505,
-        };
-        ctx.drizzle.update(hackathon).set(timestamps).where(eq(hackathon.id, 1)).run();
-
-        mockBody.value = { start_timestamp: 0 };
-        await updateHackathon(event());
-        let saved = ctx.drizzle.select().from(hackathon).where(eq(hackathon.id, 1)).get();
-        expect(saved).toMatchObject({ ...timestamps, start_timestamp: 0 });
-
-        mockBody.value = { end_timestamp: null };
-        await updateHackathon(event());
-        saved = ctx.drizzle.select().from(hackathon).where(eq(hackathon.id, 1)).get();
-        expect(saved).toMatchObject({ ...timestamps, start_timestamp: 0, end_timestamp: 0 });
-    });
-
-    it("applies an explicit null clear together with a season routing hint", async () => {
-        mockBody.value = { season_id: 1, schedule_start: null };
-        await expect(updateHackathon(event())).resolves.toBeDefined();
     });
 });

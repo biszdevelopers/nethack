@@ -45,30 +45,26 @@ describe("API request body limit middleware", () => {
         await expect(middleware(event)).rejects.toMatchObject({ statusCode: 413 });
     });
 
-    it("leaves profile updates unread for authorization and the route-specific limit", async () => {
+    it("applies the normal limit to the removed profile mutation path", async () => {
         const body = Buffer.alloc(1024 * 1024 + 1);
         const event = { ...eventFor("/api/users/123", body), method: "PATCH" };
 
-        await middleware(event);
-
-        expect(event._requestBody).toBeUndefined();
-        expect(event.node.req.readableEnded).toBe(false);
+        await expect(middleware(event)).rejects.toMatchObject({ statusCode: 413 });
     });
 
     it.each(["/api/_webhooks/update", "/api/_webhooks/lifecycle"])(
-        "leaves the route-specific streaming limit to %s",
+        "buffers requests to the removed webhook path %s without an exemption",
         async (path) => {
             const event = eventFor(path, Buffer.from("streamed"));
 
             await middleware(event);
 
-            expect(event._requestBody).toBeUndefined();
-            expect(event.node.req.readableEnded).toBe(false);
+            expect(event._requestBody).toEqual(Buffer.from("streamed"));
         },
     );
 
     it.each(["/api/_webhooks/update?x=1", "/api/_webhooks/lifecycle?x=1", "/api/users/123?x=1"])(
-        "ignores query strings when applying body exemptions for %s",
+        "enforces the body limit even with query strings for %s",
         async (path) => {
             const body = Buffer.alloc(1024 * 1024 + 1);
             const event = {
@@ -76,10 +72,7 @@ describe("API request body limit middleware", () => {
                 method: path.startsWith("/api/users/") ? "PATCH" : "POST",
             };
 
-            await middleware(event);
-
-            expect(event._requestBody).toBeUndefined();
-            expect(event.node.req.readableEnded).toBe(false);
+            await expect(middleware(event)).rejects.toMatchObject({ statusCode: 413 });
         },
     );
 });

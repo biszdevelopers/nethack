@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockEvent } from "./database/helpers";
 import { optionalUser, requireUser } from "~~/server/utils/auth";
-import { NethackPermissions } from "~~/shared/permissions";
+import { DEFAULT_NETHACK_PERMISSIONS, NethackPermissions } from "~~/shared/permissions";
 
 const basePayload = {
     iss: "https://auth.example.test",
@@ -35,31 +35,31 @@ describe("server/utils/auth bearer authorization", () => {
     };
 
     it("returns the linked local user when the JWT has the required permission", async () => {
-        const user = authenticate([NethackPermissions.Profile.updateSelf]);
+        const user = authenticate([NethackPermissions.Teams.create]);
 
-        await expect(requireUser(event, NethackPermissions.Profile.updateSelf)).resolves.toBe(user);
-        expect(event.context.oauth2?.permissions).toEqual([NethackPermissions.Profile.updateSelf]);
+        await expect(requireUser(event, NethackPermissions.Teams.create)).resolves.toBe(user);
+        expect(event.context.oauth2?.permissions).toEqual(DEFAULT_NETHACK_PERMISSIONS);
     });
 
     it("rejects a missing delegated permission", async () => {
-        authenticate([NethackPermissions.Profile.updateSelf]);
+        authenticate([NethackPermissions.Teams.create]);
 
         await expect(
-            requireUser(event, NethackPermissions.Projects.submitOwn),
+            requireUser(event, NethackPermissions.Projects.Review.read),
         ).rejects.toMatchObject({
             statusCode: 403,
             statusMessage: "insufficient_permission",
         });
     });
 
-    it("expands legacy role grants from the access token", async () => {
+    it("rejects legacy judge role elevation", async () => {
         authenticate(["judge"]);
 
-        await expect(
-            requireUser(event, NethackPermissions.Judging.assignmentsRead),
-        ).resolves.toMatchObject({ id: 1 });
-        expect(event.context.oauth2?.permissions).toContain(
-            NethackPermissions.Judging.assignmentsRead,
+        await expect(requireUser(event, NethackPermissions.Evaluations.read)).rejects.toMatchObject(
+            { statusCode: 403 },
+        );
+        expect(event.context.oauth2?.permissions).not.toContain(
+            NethackPermissions.Evaluations.read,
         );
     });
 
@@ -68,10 +68,22 @@ describe("server/utils/auth bearer authorization", () => {
     });
 
     it("reuses an already verified bearer context", async () => {
-        authenticate([NethackPermissions.Teams.list]);
+        authenticate([NethackPermissions.Teams.Directory.read]);
 
-        await expect(requireUser(event, NethackPermissions.Teams.list)).resolves.toMatchObject({
+        await expect(
+            requireUser(event, NethackPermissions.Teams.Directory.read),
+        ).resolves.toMatchObject({
             id: 1,
         });
+    });
+});
+
+describe("nethack participant defaults are not authentication bypasses", () => {
+    it("still rejects a request with no bearer token or session", async () => {
+        vi.stubGlobal("getHeader", () => undefined);
+        vi.stubGlobal("getCookie", () => undefined);
+        await expect(
+            requireUser({ context: {} } as any, NethackPermissions.Teams.create),
+        ).rejects.toMatchObject({ statusCode: 401 });
     });
 });

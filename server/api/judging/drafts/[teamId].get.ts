@@ -14,7 +14,7 @@ const ParamsSchema = z.object({ teamId: PositiveIntParam });
 
 export default defineEventHandler(
     applyRateLimit(async (event) => {
-        const judge = await requireUser(event, NethackPermissions.Judging.assignmentsRead);
+        const judge = await requireUser(event, NethackPermissions.Evaluations.read);
         const { teamId } = await getValidatedRouterParams(event, ParamsSchema.parse);
         const season = await getActiveSeason(event);
         const team = await getTeam(event, teamId);

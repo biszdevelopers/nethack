@@ -9,7 +9,7 @@ import { resolveLiveRubricVersionId } from "~~/server/utils/database/rubrics";
 
 export default defineEventHandler(
     applyRateLimit(async (event) => {
-        await requireUser(event, NethackPermissions.Judging.assignmentsRead);
+        await requireUser(event, NethackPermissions.Evaluations.read);
         const season = await getActiveSeason(event);
         const versionId = season && (await resolveLiveRubricVersionId(event, season));
         if (!season || !versionId) {

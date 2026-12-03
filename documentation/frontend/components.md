@@ -9,52 +9,6 @@ The nethack frontend contains **36 Vue components** organized in `app/components
 
 ## Navigation & Layout
 
-### RoleHeader
-
-**File:** `app/components/RoleHeader.vue`
-
-The main navigation header rendered at the top of every page. Uses `UHeader` from `@nuxt/ui`.
-
-**Features:**
-
-- Displays `nethack` as the site title
-- Navigation menu with conditional items based on user role and hackathon status
-- Color mode toggle button
-- User avatar link to `/profile` (or a generic account icon when logged out)
-
-**Conditional navigation items:**
-
-| Item | Condition |
-| --- | --- |
-| Home | Always visible |
-| Dashboard (with children: Overview, General, Teams, Results) | Always visible |
-| Showcase | Always visible |
-| Beneath the Surface | Always visible |
-| Voting | Hackathon status is `voting` and user is not a judge or admin |
-| Judging | User is a judge or admin; the page stays reachable outside the voting phase so completed evaluations can be reviewed |
-
-Display-only permission checks use `useNethackPermissions()`; server APIs enforce verified JWT permissions.
-
-```vue
-<RoleHeader />
-```
-
-### Footer
-
-**File:** `app/components/Footer.vue`
-
-Site-wide footer using `UFooter`. Contains three sections:
-
-| Section | Content |
-| --- | --- |
-| Left | Copyright notice (auto-updates year), link to the contributing page, and link to the mod portal |
-| Center | Navigation links to [biszweb.club](https://biszweb.club/club_sites/developers_club) and [binj.dev](https://binj.dev) |
-| Right | Microsoft Teams button (inline SVG) and GitHub button linking to the repository |
-
-```vue
-<Footer />
-```
-
 ### TeamsIcon
 
 **File:** `app/components/TeamsIcon.vue`
@@ -137,7 +91,7 @@ Team management component for renaming, adding, and removing members.
 <TeamForm :team="team" :disabled="submitted" @refresh="refreshData" />
 ```
 
-## Scoring & Voting
+## Judging
 
 ### JudgingCard
 
@@ -148,10 +102,12 @@ Full-width workspace that splits project details and scoring into two panes on w
 **Scoring interface:**
 
 - Lists every competitor-submitted field in the project pane: team, pathway, project name, description, AI-use disclosure, repository, demo, and submission status. Missing fields are named explicitly (for example, "Alixa did not provide a project description") rather than leaving blank space.
-- Shows the rubric's configured integer ranges, criterion weights, and feedback form in the scoring pane.
+- Uses the standalone judging demo's compact rubric cards, configured integer ranges, and criterion weights. Hovering over a score or focusing it with the keyboard shows the server-provided criterion description; descriptions also remain available to assistive technology and for range controls.
+- Displays a live **Calculated score** out of 100 directly below the rubric, using the same weighted calculation and two-decimal rounding as review. Unselected criteria contribute zero, but every criterion must still be selected before review.
+- Keeps editable prompt templates under the collapsed **Comment starters** disclosure to leave the feedback form uncluttered.
 - Saves a recoverable draft, gives comment guidance and editable prompt templates, and opens the review dialog after saving.
 - A failed draft offers **Retry** and **Discard and reload**, so an unsavable draft cannot trap the judge on one project.
-- Requires a specific anonymous comment; judges are told comments become visible after results are published and at least three judges have evaluated the team.
+- Requires a specific anonymous comment; comments must remain anonymous and project-focused.
 
 **Validation:** Validates against the immutable rubric version used for the season. Drafts use `/api/judging/drafts/:teamId`; final scores post to `/api/teams/:id/scores`.
 
@@ -161,69 +117,7 @@ The card reads the assigned project and its judge-specific draft from the judgin
 
 **File:** `app/components/JudgingReview.vue`
 
-Shows the weighted score preview, individual scores, and anonymous feedback in a modal dialog. Judges can return to the draft or explicitly finalize the evaluation.
-
-### VotingProjectCard
-
-**File:** `app/components/VotingProjectCard.vue`
-
-Interactive card displaying a project for peer voting. Shows project name, team name, pathway badge, description rendered with `SafeComark`, the AI-use disclosure, and repo/demo links, plus star increment and decrement controls.
-
-**Props:**
-
-| Prop           | Type      | Description                           |
-| -------------- | --------- | ------------------------------------- |
-| `team`         | `APITeam` | The team/project to display           |
-| `score`        | `number`  | Current star count for this project   |
-| `canIncrement` | `boolean` | Whether the user can add another star |
-| `canDecrement` | `boolean` | Whether the user can remove a star    |
-
-**Emits:**
-
-| Event       | Description                       |
-| ----------- | --------------------------------- |
-| `increment` | User clicked the increment button |
-| `decrement` | User clicked the decrement button |
-
-```vue
-<VotingProjectCard
-    :team="team"
-    :score="state.scores[index]"
-    :can-increment="state.scores[index] < 5 && totalStars < 10"
-    :can-decrement="state.scores[index] > 0"
-    @increment="increment(index)"
-    @decrement="decrement(index)"
-/>
-```
-
-## Results & Display
-
-### ScoreCard
-
-**File:** `app/components/ScoreCard.vue`
-
-Primary results card used on the dashboard results page. Displays season results with metallic shimmer effects for top placements.
-
-**Props:**
-
-| Prop   | Type              | Description                       |
-| ------ | ----------------- | --------------------------------- |
-| `team` | `GetTeamResponse` | The team with score and rank data |
-
-**Visual effects:**
-
-| Rank        | CSS Class         | Effect                            |
-| ----------- | ----------------- | --------------------------------- |
-| #1          | `metallic-gold`   | Gold gradient shimmer animation   |
-| #2          | `metallic-silver` | Silver gradient shimmer animation |
-| #3          | `metallic-bronze` | Bronze gradient shimmer animation |
-| Score = 800 | `rainbow-once`    | One-time rainbow sweep animation  |
-
-The card displays the season name, original score, ranking, team name, pathway badge, member avatars via `UserAvatarGroup`, awarded badges via `AwardButton`, and a link to that team's season details at `/seasons/:id`. A modal trigger renders the full project inside a `ProjectCard`. When a project has not been submitted, the score and rank are blurred with an overlay message.
-
-```vue
-<ScoreCard :team="team" />
-```
+Shows the weighted score preview, individual scores, and anonymous feedback in the demo-styled **Cast Ballot** modal dialog. Judges can return to the draft or explicitly finalize the evaluation. Finalization, error recovery, and feedback publication behavior are unchanged.
 
 ### JudgeProgressCard
 
@@ -233,9 +127,9 @@ Compact card showing judging progress for a single season: how many projects hav
 
 **Props:**
 
-| Prop     | Type                | Description                                              |
-| -------- | ------------------- | -------------------------------------------------------- |
-| `season` | `BallotSummaryItem` | Season summary with `submitted_count` and `scored_count` |
+| Prop     | Type                 | Description                                              |
+| -------- | -------------------- | -------------------------------------------------------- |
+| `season` | `JudgingSummaryItem` | Season summary with `submitted_count` and `scored_count` |
 
 ```vue
 <JudgeProgressCard :season="season" />
@@ -280,12 +174,6 @@ Fetches and displays a team's project card by ID. Shows project name, team name,
 ```
 
 When a parent already has a public `GetTeamResponse`, it can pass `:team="team"` instead. This avoids a second request to the authenticated single-team endpoint, which is how public showcase modals render project details.
-
-### ScoreFeedbackPanel
-
-**File:** `app/components/ScoreFeedbackPanel.vue`
-
-Renders the project context (description and AI-use disclosure) plus the judge feedback for one team. The admin view (`admin`) reveals judge names, criterion scores, and rubric metadata; the public view shows only anonymous comments after the anonymity threshold is met. Loading project context through `/api/teams/:id` keeps the disclosure visible in the admin team-review modal and on past results cards even when the caller does not already hold the public team record.
 
 ### ResultsProjectLinks
 
@@ -433,26 +321,7 @@ Hover-triggered popover that lazy-loads full user data on first hover. Shows the
 </UserPopover>
 ```
 
-## Countdown & Loading
-
-### LargeCountdown
-
-**File:** `app/components/LargeCountdown.vue`
-
-Full-width countdown timer with days, hours, minutes, and seconds.
-
-**Props:**
-
-| Prop    | Type     | Description                  |
-| ------- | -------- | ---------------------------- |
-| `date`  | `Date`   | Target date to count down to |
-| `label` | `string` | Label text above the timer   |
-
-Updates every second via `setInterval`. Displays a formatted `DateTime` below the countdown. Styled with a dashed primary-colored border.
-
-```vue
-<LargeCountdown :date="startDate" label="Hackathon starts" />
-```
+## Loading
 
 ### LoaderAnimation
 
@@ -569,55 +438,6 @@ Reusable confirmation modal wrapping `UModal`. The Confirm button is disabled an
 </ModalConfirm>
 ```
 
-### PopupMediaBrowser
-
-**File:** `app/components/PopupMediaBrowser.vue`
-
-Modal-based media preview browser wrapping `UModal`.
-
-**Props:**
-
-| Prop            | Type      | Default                            | Description                 |
-| --------------- | --------- | ---------------------------------- | --------------------------- |
-| `title`         | `string`  | `'Media preview'`                  | Modal title                 |
-| `buttonLabel`   | `string`  | `'Open media'`                     | Default trigger button text |
-| `buttonIcon`    | `string`  | `'i-material-symbols-open-in-new'` | Trigger button icon         |
-| `buttonVariant` | `string`  | `'ghost'`                          | Trigger button variant      |
-| `disabled`      | `boolean` | `false`                            | Disables the trigger        |
-
-**Slots:**
-
-- `trigger` — custom trigger element
-- `buttonLabel` — custom button label
-- Default (scoped) — receives `close` function for modal content
-
-```vue
-<PopupMediaBrowser title="Video" :disabled="!videoLink">
-  <template #buttonLabel>Watch</template>
-  <template #default="{ close }">
-    <video :src="videoLink" controls />
-  </template>
-</PopupMediaBrowser>
-```
-
-### DateTime
-
-**File:** `app/components/DateTime.vue`
-
-Formats a date-like input as a localized string in the `Asia/Shanghai` timezone.
-
-**Props:**
-
-| Prop   | Type                       | Description                                                |
-| ------ | -------------------------- | ---------------------------------------------------------- |
-| `date` | `Date \| string \| number` | A native date, ISO string, or epoch milliseconds to format |
-
-Accepts a native `Date`, ISO date string, or epoch milliseconds. It normalizes the input before formatting with `toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Shanghai' })`; invalid or missing input renders `Date unavailable` without an ISO attribute. Wrapped in `<ClientOnly>` to avoid hydration mismatches. Valid values render a `<time>` element with an ISO `datetime` attribute.
-
-```vue
-<DateTime :date="startDate" />
-```
-
 ### GoBackUp
 
 **File:** `app/components/GoBackUp.vue`
@@ -628,12 +448,6 @@ Scroll-to-top floating button. Appears when the user scrolls past one viewport h
 <GoBackUp />
 ```
 
-### FormRequiredNotification
+## Navigation
 
-**File:** `app/components/FormRequiredNotification.vue`
-
-Static helper text indicating required form fields. Displays a red asterisk icon with the message "indicates a field is required."
-
-```vue
-<FormRequiredNotification />
-```
+`RoleHeader` exposes Home, Teams, Showcase, permission-gated Judging, and theme selection. Its avatar opens a dropdown. Signed-in users see their name, email, and Log out; guests see a guest avatar and only Log in. `DateTime` and `LargeCountdown` support the restored event home page. `Footer` shows attribution. Profile editing, voting, results cards, media browsing, and admin components have been removed.

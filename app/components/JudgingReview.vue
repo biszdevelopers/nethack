@@ -55,7 +55,7 @@ function focusReviewHeading(event: Event) {
                 tabindex="-1"
                 class="mt-1 block text-xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-2xl"
             >
-                Review before you finalize
+                Cast Ballot
             </span>
         </template>
         <template #body>
@@ -80,13 +80,10 @@ function focusReviewHeading(event: Event) {
                 </div>
 
                 <div class="my-5 rounded-xl bg-primary/10 p-4">
-                    <p class="text-sm text-default">Weighted score preview</p>
+                    <p class="text-sm text-default">Score preview</p>
                     <p class="mt-1 text-3xl font-bold text-primary">
                         {{ scorePreview }}
                         <span class="text-lg">/ 100</span>
-                    </p>
-                    <p class="mt-1 text-sm text-default">
-                        This is a normalized score. Final rankings combine judges' evaluations.
                     </p>
                 </div>
 

@@ -117,17 +117,13 @@ describe("VPS release package builder", () => {
         expect(state.mkdir).not.toHaveBeenCalled();
     });
 
-    it("requires production, migration, and protected documentation builds", async () => {
+    it("requires production and migration builds", async () => {
         state.builtServerExists = false;
         await expect(run()).rejects.toThrow("Build the Nuxt application");
 
         state.builtServerExists = true;
         state.journalExists = false;
         await expect(run()).rejects.toThrow("migration journal is missing");
-
-        state.journalExists = true;
-        state.docsBuildExists = false;
-        await expect(run()).rejects.toThrow("Build the protected VitePress docs");
     });
 
     it("copies the production release, rewrites Nitro imports, and emits runtime commands", async () => {
@@ -136,9 +132,8 @@ describe("VPS release package builder", () => {
 
         expect(state.cp).toHaveBeenCalledTimes(8);
         expect(state.cp).toHaveBeenCalledWith(
-            resolve(projectRoot, "documentation/.vitepress/dist"),
-            resolve(projectRoot, "release-package/docs"),
-            { recursive: true },
+            resolve(projectRoot, "HACKATHON.yml"),
+            resolve(projectRoot, "release-package/HACKATHON.yml"),
         );
         expect(state.cp).toHaveBeenCalledWith(
             resolve(projectRoot, "scripts/start.sh"),

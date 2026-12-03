@@ -17,7 +17,7 @@ The importer copies `project_description` when the source schema has that column
 
 ### `hackathon` (singleton)
 
-The singleton (`id = 1`) stores live event settings in PostgreSQL. Admin edits synchronize it with the active season; season activation applies the selected season's stored settings transactionally. Rubrics use immutable PostgreSQL versions.
+The legacy singleton (`id = 1`) and its data remain untouched, but the application ignores its settings. Event settings come exclusively from the startup-warmed YAML RAM cache. Active-season identity and immutable rubric snapshots remain in PostgreSQL. The moderator portal remains removed.
 
 | Column | Type | Description |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ The singleton (`id = 1`) stores live event settings in PostgreSQL. Admin edits s
 | `theme_description` | `TEXT` | Hackathon theme description |
 | `announcement` | `TEXT` | Admin-editable home-page announcement |
 
-All event settings are edited through the admin portal and stored in regular PostgreSQL columns. Event settings and rubrics never load from local files or remote assets URLs.
+Live event settings come exclusively from cached local or remote YAML; database mode is removed. PostgreSQL stores season identities, inactive-season settings, and immutable rubric snapshots. Web moderator endpoints remain removed. Historical tables and migrations remain compatible with existing deployments.
 
 Schedule timestamps are epoch milliseconds. PostgreSQL stores them as `BIGINT`; Drizzle's `mode: "number"` keeps the application and API values as JavaScript numbers.
 
@@ -89,9 +89,9 @@ Stores judge scores for each team. Each judge can score a team exactly once.
 | `auth_issuer` | `TEXT` | Linked basis-auth issuer |
 | `auth_subject` | `TEXT` | Linked basis-auth subject |
 | `tokens_valid_after` | `BIGINT` | Backchannel logout barrier in Unix seconds; tokens with `iat` at or before it are rejected |
-| `is_admin` | `INTEGER NOT NULL DEFAULT 0` | Locally promoted administrator flag; designated initial administrators are matched by email |
+| `is_admin` | `INTEGER NOT NULL DEFAULT 0` | Inert compatibility data; never grants permissions or changes participation eligibility |
 
-::: warning The legacy `role` column is retired. Authorization comes from the validated basis-auth `permissions` claim, the participant compatibility bundle, and the local administrator flag. :::
+::: warning The legacy `role` column and `is_admin` flag confer no rights. Authorization uses validated basis-auth granular grants plus the unconditional authenticated participant baseline defined only inside nethack. :::
 
 ### `ballots`
 
@@ -152,11 +152,11 @@ Retried deliveries keep the earliest `valid_after` per `jti`. Rows are deleted a
 | `is_active` | `INTEGER NOT NULL DEFAULT 0` | Only one season can be active (CHECK 0 or 1) |
 | `announcement` | `TEXT` | Editable home-page announcement |
 
-Each season stores its event settings in PostgreSQL, mirroring the live `hackathon` columns by name. Admin edits synchronize the active season and live row transactionally. Activation applies the target season's complete stored settings. The nullable `rubric_version_id` points to an immutable PostgreSQL rubric version and is set after that version exists.
+Each season retains its stored data, but those setting values do not control the application. Cached singleton YAML settings overlay all season reads without modifying any stored row. Trusted database operations choose the active season. The nullable `rubric_version_id` points to an immutable PostgreSQL rubric version and is set after that version exists.
 
 The default `Season 1` seed omits its serial ID so PostgreSQL advances `seasons_id_seq` normally. Migration `0004` repairs the sequence for installations that already have explicitly seeded season rows and resets an empty table to generate ID 1.
 
-When the API decides whether to expose a team's `score`/`rank`, it resolves the `show_scores`/`show_ranking` toggles from that team's own PostgreSQL season via `getScoreRankVisibilityResolver`. This keeps past-season results governed by their own settings.
+When the API decides whether to expose a team's `score`/`rank`, it resolves the `show_scores`/`show_ranking` toggles from the singleton YAML RAM cache via `getScoreRankVisibilityResolver`. Stored per-season visibility switches are ignored.
 
 A partial unique index ensures at most one active season:
 

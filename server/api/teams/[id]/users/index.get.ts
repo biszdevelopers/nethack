@@ -8,15 +8,14 @@ import { TeamIdParams } from "~~/shared/schemas";
 export default defineEventHandler(
     applyRateLimit(async (event) => {
         const { id: teamID } = await getValidatedRouterParams(event, TeamIdParams.parse);
-        const requester = await requireUser(event);
+        const requester = await requireUser(event, NethackPermissions.Teams.Members.read);
 
         const team = await getTeamById(event, teamID);
         if (!team) throw createError({ statusCode: 404, message: "Team not found" });
 
-        // Member emails are visible only to the current roster and to portal
-        // administrators. A former member sees no PII after leaving.
+        // Contact details require current membership or the explicit directory-read grant.
         if (requester.team_id !== teamID) {
-            await requireUser(event, NethackPermissions.all);
+            await requireUser(event, NethackPermissions.Teams.Directory.read);
         }
 
         const activeSeason = await getActiveSeason(event);

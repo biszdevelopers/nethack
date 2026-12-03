@@ -8,6 +8,7 @@ import {
     type JudgeCommentGuidance,
 } from "~~/shared/judge-comments";
 import type { RubricTrack } from "~~/shared/rubric";
+import { calculateWeightedRubricScore } from "~~/shared/rubric";
 
 const props = defineProps<{
     team: APITeam;
@@ -35,6 +36,12 @@ const projectHeading = useTemplateRef<HTMLHeadingElement>("projectHeading");
 const reasoningInput = useTemplateRef<HTMLTextAreaElement>("reasoningInput");
 const splitRoot = useTemplateRef<HTMLElement>("splitRoot");
 const splitPercent = ref(50);
+const activeScoreTooltip = ref<string | null>(null);
+
+function setScoreTooltip(key: string, open: boolean) {
+    if (open) activeScoreTooltip.value = key;
+    else if (activeScoreTooltip.value === key) activeScoreTooltip.value = null;
+}
 const MIN_SPLIT = 25;
 const MAX_SPLIT = 75;
 const SPLIT_STORAGE_KEY = "basishacks:judging-split";
@@ -68,6 +75,9 @@ const criteriaComplete = computed(() =>
             value <= criterion.maxScore
         );
     }),
+);
+const calculatedScore = computed(
+    () => Math.round(calculateWeightedRubricScore(props.track, props.scores) * 100) / 100,
 );
 const reasoningComplete = computed(() => isJudgeCommentReady(props.reasoning));
 const canReview = computed(
@@ -341,7 +351,9 @@ onBeforeUnmount(() => {
                     </legend>
                     <p
                         :id="`criterion-${team.id}-${criterion.id}-hint`"
-                        class="mb-3 text-sm text-muted"
+                        :class="
+                            criterionControls[criterion.id] ? 'sr-only' : 'mb-3 text-sm text-muted'
+                        "
                     >
                         {{ criterion.description }}
                     </p>
@@ -352,28 +364,42 @@ onBeforeUnmount(() => {
                         :aria-label="`${criterion.name} score`"
                         :aria-describedby="`criterion-${team.id}-${criterion.id}-hint`"
                     >
-                        <label
+                        <UTooltip
                             v-for="score in criterionControls[criterion.id]"
                             :key="score"
-                            class="score-option"
-                            :class="{
-                                'score-option-selected': scores[criterion.id] === score,
-                                'score-option-disabled':
-                                    readOnly || !draftReady || draftStatus === 'loading',
+                            :text="`${score} of ${criterion.maxScore}: ${criterion.description}`"
+                            :open="activeScoreTooltip === `${criterion.id}-${score}`"
+                            :delay-duration="150"
+                            :ui="{
+                                content: 'max-w-80 h-auto p-3',
+                                text: 'whitespace-normal text-sm leading-relaxed',
                             }"
+                            @update:open="setScoreTooltip(`${criterion.id}-${score}`, $event)"
                         >
-                            <!-- prettier-ignore -->
-                            <input
+                            <label
+                                class="score-option"
+                                :class="{
+                                    'score-option-selected': scores[criterion.id] === score,
+                                    'score-option-disabled':
+                                        readOnly || !draftReady || draftStatus === 'loading',
+                                }"
+                                @focusin="setScoreTooltip(`${criterion.id}-${score}`, true)"
+                                @focusout="setScoreTooltip(`${criterion.id}-${score}`, false)"
+                            >
+                                <!-- prettier-ignore -->
+                                <input
                                 type="radio"
                                 class="sr-only"
                                 :name="`team-${team.id}-${criterion.id}`"
                                 :value="score"
                                 :checked="scores[criterion.id] === score"
                                 :aria-label="`${score} of ${criterion.maxScore} for ${criterion.name}`"
+                                :aria-describedby="`criterion-${team.id}-${criterion.id}-hint`"
                                 @change="setScore(criterion.id, score)"
                             />
-                            <span aria-hidden="true">{{ score }}</span>
-                        </label>
+                                <span aria-hidden="true">{{ score }}</span>
+                            </label>
+                        </UTooltip>
                     </div>
                     <div v-else class="flex min-h-11 items-center gap-3">
                         <label class="sr-only" :for="`score-${team.id}-${criterion.id}`">
@@ -387,6 +413,7 @@ onBeforeUnmount(() => {
                             class="score-range min-h-11 min-w-0 flex-1"
                             :min="criterion.minScore"
                             :max="criterion.maxScore"
+                            :aria-describedby="`criterion-${team.id}-${criterion.id}-hint`"
                             step="1"
                             :value="scores[criterion.id] ?? criterion.minScore"
                             :aria-valuetext="
@@ -406,6 +433,21 @@ onBeforeUnmount(() => {
                         </output>
                     </div>
                 </fieldset>
+            </div>
+
+            <div class="mt-5 rounded-xl border border-default p-4">
+                <p :id="`calculated-score-${team.id}`" class="text-sm font-medium">
+                    Calculated score
+                </p>
+                <output
+                    :aria-labelledby="`calculated-score-${team.id}`"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    class="mt-1 block text-3xl font-bold text-primary tabular-nums"
+                >
+                    {{ calculatedScore }}
+                    <span class="text-lg">/ 100</span>
+                </output>
             </div>
 
             <div class="mt-5">
@@ -437,23 +479,28 @@ onBeforeUnmount(() => {
                 <p :id="`reasoning-${team.id}-hint`" class="mb-2 text-sm text-muted">
                     Needs at least {{ MIN_JUDGE_COMMENT_LENGTH }} characters
                 </p>
-                <div
-                    class="mb-2 flex flex-wrap gap-2"
-                    role="group"
-                    aria-label="Editable comment prompts"
-                >
-                    <UButton
-                        v-for="template in commentGuidance.templates"
-                        :key="template.label"
-                        variant="outline"
-                        size="sm"
-                        class="min-h-11"
-                        :disabled="readOnly || !draftReady || draftStatus === 'loading'"
-                        @click="appendCommentPrompt(template.body)"
+                <details v-if="commentGuidance.templates.length" class="mb-2">
+                    <summary class="min-h-11 cursor-pointer py-3 text-sm text-muted">
+                        Comment starters
+                    </summary>
+                    <div
+                        class="flex flex-wrap gap-2"
+                        role="group"
+                        aria-label="Editable comment prompts"
                     >
-                        {{ template.label }}
-                    </UButton>
-                </div>
+                        <UButton
+                            v-for="template in commentGuidance.templates"
+                            :key="template.label"
+                            variant="outline"
+                            size="sm"
+                            class="min-h-11"
+                            :disabled="readOnly || !draftReady || draftStatus === 'loading'"
+                            @click="appendCommentPrompt(template.body)"
+                        >
+                            {{ template.label }}
+                        </UButton>
+                    </div>
+                </details>
                 <textarea
                     :id="`reasoning-${team.id}`"
                     ref="reasoningInput"

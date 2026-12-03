@@ -3,7 +3,7 @@ import { applyRateLimit, DEFAULT_RATE_LIMIT_CONFIG } from "~~/server/utils/rateL
 
 export default defineEventHandler(
     applyRateLimit(async (event) => {
-        const user = await requireUser(event, NethackPermissions.Teams.membersAddOwn);
+        const user = await requireUser(event, NethackPermissions.Teams.Invitations.read);
 
         const invites = await getInvitesForEmail(event, user.email);
 

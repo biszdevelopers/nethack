@@ -69,14 +69,17 @@ describe("security-critical invariants under randomized input", () => {
 
     it("permission resolution never throws and keeps the wildcard invariant", () => {
         const rng = random(999);
-        const requirement = NethackPermissions.Projects.submitOwn;
+        const requirement = NethackPermissions.Projects.Submissions.create;
         for (let index = 0; index < SAMPLES.length; index += 1) {
             const permissions = SAMPLES[index]!.split(" ").filter(Boolean);
             expect(() => hasNethackPermission(permissions, requirement)).not.toThrow();
-            const effective = effectiveNethackPermissions(permissions, {
-                email: rng() > 0.5 ? "admin@example.com" : undefined,
-                is_admin: rng() > 0.5,
-            });
+            const effective = Reflect.apply(effectiveNethackPermissions, undefined, [
+                permissions,
+                {
+                    email: rng() > 0.5 ? "admin@example.com" : undefined,
+                    is_admin: rng() > 0.5,
+                },
+            ]);
             expect(Array.isArray(effective)).toBe(true);
             expect(effective.every((value) => typeof value === "string")).toBe(true);
             expect(() => hasEffectiveNethackPermission(permissions, requirement)).not.toThrow();

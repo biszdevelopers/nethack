@@ -13,7 +13,7 @@ const { data: hackathon } = await useApiFetch("/api/seasons/active", { $fetch: g
 const { error: userError } = await useApiUser();
 const { can } = useNethackPermissions();
 if (userError.value) throw userError.value;
-if (!can(NethackPermissions.Judging.assignmentsRead)) {
+if (!can(NethackPermissions.Evaluations.read)) {
     throw await navigateTo("/");
 }
 
@@ -22,7 +22,7 @@ const {
     error,
     refresh,
     status: summaryStatus,
-} = await useApiFetch<GetBallotSummaryResponse>("/api/ballot/summary", {
+} = await useApiFetch<GetJudgingSummaryResponse>("/api/judging/summary", {
     server: false,
     // Always re-read progress after a judge returns from the queue.
     getCachedData: () => undefined,
@@ -30,7 +30,7 @@ const {
 
 const currentSummary = computed(() => summary.value?.current ?? null);
 const judgingOpen = computed(() => Boolean(hackathon.value?.is_judging_open));
-const canScore = computed(() => can(NethackPermissions.Judging.scoresWriteAssigned));
+const canScore = computed(() => can(NethackPermissions.Evaluations.create));
 const summaryLoading = computed(
     () => summaryStatus.value === "idle" || summaryStatus.value === "pending",
 );
@@ -57,22 +57,6 @@ async function openQueue() {
                 score before final submission.
             </p>
         </header>
-
-        <UAlert
-            v-if="can(NethackPermissions.all)"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-shield-check"
-            title="Administrator review"
-            description="Open every team's judge feedback, including comments and AI-use disclosures."
-            class="mb-6"
-        >
-            <template #actions>
-                <UButton to="/developers/teams" variant="outline" class="min-h-11">
-                    Open team review
-                </UButton>
-            </template>
-        </UAlert>
 
         <UAlert
             v-if="error"

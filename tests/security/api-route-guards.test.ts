@@ -18,15 +18,11 @@ function routeFiles(dir: string): string[] {
  * deliberate change to this list.
  */
 const PUBLIC_ROUTES: Record<string, string> = {
-    "_webhooks/lifecycle.post.ts": "webhook secret validation",
-    "_webhooks/update.post.ts": "webhook secret validation",
     "auth/basis/backchannel.post.ts": "signed backchannel token",
     "auth/basis/callback.get.ts": "OIDC state, nonce, and PKCE",
     "auth/logout.post.ts": "clears the session cookie",
     "auth/session.get.ts": "returns no user when unauthenticated",
-    "debug/upload.post.ts": "removed endpoint that only returns 410",
     "login.get.ts": "starts the OIDC authorization code flow",
-    "seasons/[id]/tweaks.get.ts": "public season settings read",
     "seasons/active.get.ts": "public live season read",
     "seasons/active/rubric.get.ts": "public live rubric read",
     "seasons/index.get.ts": "public season list",
@@ -36,14 +32,13 @@ const PUBLIC_ROUTES: Record<string, string> = {
 };
 
 const ROLE_GUARD = /(?:requireUser|requireJudge|requireAdmin)\s*\(/;
-const FINE_GRAINED_GUARD = /requireUser\(\s*event\s*,\s*NethackPermissions\./;
 const RATE_LIMITED = /applyRateLimit\s*\(/;
 
 const files = routeFiles(apiDir).sort();
 
 describe("API route guard inventory", () => {
     it("finds every route handler", () => {
-        expect(files.length).toBeGreaterThan(60);
+        expect(files.length).toBeGreaterThan(20);
     });
 
     it("guards every non-public route with a role check", () => {
@@ -67,21 +62,15 @@ describe("API route guard inventory", () => {
         expect(publicRoutesMissingFiles).toEqual([]);
     });
 
-    it("requires a named permission on every administrator route", () => {
-        const adminRoutes = files.filter((file) => file.startsWith("admin/"));
-        const broadOrMissing = adminRoutes.filter(
-            (file) => !FINE_GRAINED_GUARD.test(readFileSync(join(apiDir, file), "utf8")),
-        );
-
-        expect(adminRoutes.length).toBeGreaterThan(15);
-        expect(broadOrMissing).toEqual([]);
+    it("has no moderator, debug, Graph, media-management, or voting endpoints", () => {
+        expect(
+            files.filter((file) => /^(admin|debug|_webhooks|assets|ballot)\//.test(file)),
+        ).toEqual([]);
     });
 
-    it("rate limits every route handler except the removed upload stub", () => {
+    it("rate limits every retained route handler", () => {
         const unlimited = files.filter(
-            (file) =>
-                file !== "debug/upload.post.ts" &&
-                !RATE_LIMITED.test(readFileSync(join(apiDir, file), "utf8")),
+            (file) => !RATE_LIMITED.test(readFileSync(join(apiDir, file), "utf8")),
         );
 
         expect(unlimited).toEqual([]);

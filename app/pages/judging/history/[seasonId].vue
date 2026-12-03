@@ -20,7 +20,7 @@ const seasonId = rawSeasonId;
 const { error: userError } = await useApiUser();
 const { can } = useNethackPermissions();
 if (userError.value) throw userError.value;
-if (!can(NethackPermissions.Judging.assignmentsRead)) {
+if (!can(NethackPermissions.Evaluations.read)) {
     throw await navigateTo("/");
 }
 

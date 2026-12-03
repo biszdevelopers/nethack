@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    expandLegacyNethackPermissions,
-    hasNethackPermission,
+    DEFAULT_NETHACK_PERMISSIONS,
     NethackPermissions,
     satisfiesNethackRequirement,
 } from "~~/shared/permissions";
@@ -9,116 +8,28 @@ import {
     effectiveNethackPermissions,
     hasEffectiveNethackPermission,
 } from "~~/server/utils/effective-permissions";
-import { isInitialAdminEmail } from "~~/server/utils/initial-admins";
-
-describe("nethack permission helpers", () => {
-    it("grants participant capabilities when the token has no granular nethack grant", () => {
-        const effective = expandLegacyNethackPermissions(undefined);
-        expect(effective).toEqual(
-            expect.arrayContaining([
-                NethackPermissions.Profile.updateSelf,
-                NethackPermissions.Teams.create,
-                NethackPermissions.Projects.submitOwn,
-                NethackPermissions.Voting.submitOwn,
-            ]),
-        );
-        expect(hasNethackPermission(undefined, NethackPermissions.Profile.updateSelf)).toBe(true);
-        expect(hasNethackPermission([], NethackPermissions.Users.delete)).toBe(false);
+describe("granular permission requirements", () => {
+    const first = NethackPermissions.Teams.Directory.read;
+    const second = NethackPermissions.Projects.Review.read;
+    it("supports allOf and anyOf without inventing elevated permissions", () => {
+        expect(satisfiesNethackRequirement([first], { allOf: [first, second] })).toBe(false);
+        expect(satisfiesNethackRequirement([first, second], { allOf: [first, second] })).toBe(true);
+        expect(satisfiesNethackRequirement([second], { anyOf: [first, second] })).toBe(true);
+        expect(satisfiesNethackRequirement([], { anyOf: [first, second] })).toBe(false);
     });
-
-    it("does not expand participant permissions when only an explicit granular grant exists", () => {
-        expect(expandLegacyNethackPermissions([NethackPermissions.Voting.readOwn])).toEqual([
-            NethackPermissions.Voting.readOwn,
+    it("never treats a namespace prefix as a wildcard", () => {
+        expect(satisfiesNethackRequirement(["Nethack.Teams"], first)).toBe(false);
+        expect(satisfiesNethackRequirement(["Nethack.Teams.all"], first)).toBe(true);
+    });
+    it("ignores local flags, email lists, and legacy roles while supplying participant defaults", () => {
+        const permissions = Reflect.apply(effectiveNethackPermissions, undefined, [
+            [],
+            { is_admin: 1, email: "cindy.cheng-bisz@basischina.com", role: "admin" },
         ]);
-    });
-
-    it("matches permissions case-insensitively", () => {
+        expect(permissions).toEqual(DEFAULT_NETHACK_PERMISSIONS);
+        expect(hasEffectiveNethackPermission(["admin", "judge"], first)).toBe(false);
         expect(
-            hasNethackPermission(
-                ["NETHACK.PROFILE.UPDATESELF"],
-                NethackPermissions.Profile.updateSelf,
-            ),
+            hasEffectiveNethackPermission([], NethackPermissions.Projects.Submissions.create),
         ).toBe(true);
-    });
-
-    it("supports all-of permission requirements", () => {
-        expect(
-            hasNethackPermission([NethackPermissions.Teams.list, NethackPermissions.Teams.delete], {
-                allOf: [NethackPermissions.Teams.list, NethackPermissions.Teams.delete],
-            }),
-        ).toBe(true);
-        expect(
-            hasNethackPermission([NethackPermissions.Teams.list], {
-                allOf: [NethackPermissions.Teams.list, NethackPermissions.Teams.delete],
-            }),
-        ).toBe(false);
-    });
-
-    it("supports any-of requirements and an empty requirement", () => {
-        expect(
-            hasNethackPermission([NethackPermissions.Teams.delete], {
-                anyOf: [NethackPermissions.Teams.list, NethackPermissions.Teams.delete],
-            }),
-        ).toBe(true);
-        expect(
-            hasNethackPermission([], {
-                anyOf: [NethackPermissions.Teams.list, NethackPermissions.Teams.delete],
-            }),
-        ).toBe(false);
-        expect(satisfiesNethackRequirement([])).toBe(true);
-    });
-
-    it("matches wildcard grants only inside their own namespace", () => {
-        expect(satisfiesNethackRequirement(["nethack.Teams.all"], "nethack.Teams.list")).toBe(true);
-        expect(satisfiesNethackRequirement(["nethack.Teams.all"], "nethack.Users.list")).toBe(
-            false,
-        );
-        expect(satisfiesNethackRequirement([" NETHACK.TEAMS.ALL "], "nethack.Teams.list")).toBe(
-            true,
-        );
-    });
-
-    it("does not let participant compatibility grants satisfy administrative permissions", () => {
-        expect(hasNethackPermission(["participant"], NethackPermissions.Users.delete)).toBe(false);
-    });
-
-    it("lets the legacy admin grant satisfy every nethack leaf", () => {
-        expect(hasNethackPermission(["admin"], NethackPermissions.Seasons.delete)).toBe(true);
-    });
-
-    it("matches initial administrator emails case-insensitively", () => {
-        expect(isInitialAdminEmail(" ZHIYU.JIANG90454-BISZ@BASISCHINA.COM ")).toBe(true);
-        expect(isInitialAdminEmail("someone@example.test")).toBe(false);
-    });
-
-    it("adds the administrative grant for initial and promoted local admins", () => {
-        expect(
-            hasEffectiveNethackPermission([], NethackPermissions.Seasons.delete, {
-                email: "cindy.cheng-bisz@basischina.com",
-            }),
-        ).toBe(true);
-        expect(
-            hasEffectiveNethackPermission([], NethackPermissions.Seasons.delete, {
-                email: "user@example.test",
-                is_admin: 1,
-            }),
-        ).toBe(true);
-        expect(
-            effectiveNethackPermissions([], {
-                email: "user@example.test",
-                is_admin: false,
-            }),
-        ).toContain(NethackPermissions.Profile.updateSelf);
-    });
-
-    it("does not duplicate an administrative grant that is already present", () => {
-        const effective = effectiveNethackPermissions(["NETHACK.ALL"], {
-            email: "admin@example.test",
-            is_admin: 1,
-        });
-
-        expect(effective.filter((permission) => /^nethack\.all$/i.test(permission))).toHaveLength(
-            1,
-        );
     });
 });

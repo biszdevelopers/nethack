@@ -13,13 +13,13 @@ function pageFiles(dir: string): string[] {
 }
 
 /** Pages that never render content and therefore need no title. */
-const TITLELESS_PAGES = new Set(["user/index.vue"]);
+const TITLELESS_PAGES = new Set<string>();
 
 const files = pageFiles(pagesDir).sort();
 
 describe("page document titles", () => {
     it("finds every page", () => {
-        expect(files.length).toBeGreaterThan(20);
+        expect(files.length).toBeGreaterThan(8);
     });
 
     it("gives every rendered page a document title", () => {

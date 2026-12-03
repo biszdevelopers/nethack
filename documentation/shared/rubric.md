@@ -184,3 +184,7 @@ See [Seasons](../shared/seasons) for the full season model and API reference.
 - `CreateTeamScoresRequest` — validates judge scoring input (reasoning + ScoreValues)
 - `ScoreValues` — dynamically generated object schema from rubric criteria keys
 - `SubmitVoteRequest` — validates peer voting (scores must sum to 10)
+
+## Local YAML configuration
+
+The optional `rubric` block in the cached local/remote YAML document supplies its name, tracks, criteria, weights, ranges, and comment guidance. It is validated and materialized into immutable PostgreSQL versions before use. Drafts and finalized evaluations retain their original versions when the file changes. See [season data](./seasons).

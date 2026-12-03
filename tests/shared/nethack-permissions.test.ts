@@ -1,64 +1,70 @@
 import { describe, expect, it } from "vitest";
+import { DelegatedPermissionSet, permissionSchema } from "@basis/schema/permissions";
 import {
-    expandLegacyNethackPermissions,
+    DEFAULT_NETHACK_PERMISSIONS,
+    NETHACK_PERMISSION_DEFINITIONS,
+    getNethackPermissions,
     hasNethackPermission,
     NethackPermissions,
 } from "~~/shared/permissions";
-
-describe("NethackPermissions", () => {
-    it("uses canonical least-privilege JWT permission names", () => {
-        expect(NethackPermissions.Projects.submitOwn).toBe("nethack.Projects.submitOwn");
-        expect(NethackPermissions.Judging.resultsCompute).toBe("nethack.Judging.resultsCompute");
+describe("nethack granular permission policy", () => {
+    it("defines canonical basis-auth CRUD leaves with unique names", () => {
+        const names = NETHACK_PERMISSION_DEFINITIONS.map((entry) => entry.permission);
+        expect(new Set(names).size).toBe(names.length);
+        for (const permission of names) {
+            expect(permissionSchema.parse(permission)).toBe(permission);
+            expect(permission).toMatch(/^Nethack\.[A-Z][A-Za-z.]+\.(create|read|update|delete)$/);
+        }
     });
-
-    it("requires an exact leaf permission", () => {
-        expect(
-            hasNethackPermission(
-                [NethackPermissions.Projects.updateOwn],
-                NethackPermissions.Projects.submitOwn,
-            ),
-        ).toBe(false);
+    it.each([
+        undefined,
+        [],
+        ["participant"],
+        ["judge"],
+        ["admin"],
+        ["OtherApp.all"],
+        ["nethack.obsolete.grant"],
+    ])("always adds participant defaults for AT grants %j", (grants) => {
+        expect(getNethackPermissions(grants)).toEqual(DEFAULT_NETHACK_PERMISSIONS);
     });
-
-    it("lets the explicit nethack.all administrative grant satisfy leaves", () => {
-        expect(
-            hasNethackPermission([NethackPermissions.all], NethackPermissions.Database.export),
-        ).toBe(true);
-    });
-
-    it("maps a legacy participant grant to self-service permissions", () => {
-        const effective = expandLegacyNethackPermissions(["participant"]);
-
-        expect(effective).toContain(NethackPermissions.Profile.updateSelf);
-        expect(effective).toContain(NethackPermissions.Projects.submitOwn);
-        expect(effective).not.toContain(NethackPermissions.Users.list);
-        expect(hasNethackPermission(["participant"], NethackPermissions.Voting.submitOwn)).toBe(
-            true,
+    it("keeps defaults even when the AT already carries elevated granular grants", () => {
+        const effective = getNethackPermissions([NethackPermissions.Teams.Directory.read]);
+        expect(effective).toEqual(
+            expect.arrayContaining([
+                ...DEFAULT_NETHACK_PERMISSIONS,
+                NethackPermissions.Teams.Directory.read,
+            ]),
         );
     });
-
-    it("maps a legacy judge grant to participant and judging permissions", () => {
-        const effective = expandLegacyNethackPermissions(["judge"]);
-
-        expect(effective).toContain(NethackPermissions.Profile.updateSelf);
-        expect(effective).toContain(NethackPermissions.Judging.assignmentsRead);
-        expect(effective).toContain(NethackPermissions.Judging.scoresWriteAssigned);
-        expect(effective).not.toContain(NethackPermissions.Judging.resultsRead);
-        expect(effective).not.toContain(NethackPermissions.Judging.resultsCompute);
+    it("never translates legacy roles or obsolete action names into elevated access", () => {
+        const old = ["admin", "judge", "participant", "nethack.Judging.resultsRead"];
+        expect(hasNethackPermission(old, NethackPermissions.Projects.Review.read)).toBe(false);
+        expect(hasNethackPermission(old, NethackPermissions.Teams.Directory.read)).toBe(false);
+        expect(getNethackPermissions(old)).not.toEqual(expect.arrayContaining(["admin", "judge"]));
     });
-
-    it("maps a legacy admin grant to nethack.all", () => {
-        expect(expandLegacyNethackPermissions(["admin"])).toContain(NethackPermissions.all);
-        expect(hasNethackPermission(["admin"], NethackPermissions.Database.export)).toBe(true);
-    });
-
-    it("preserves granular and unknown permissions while removing duplicates", () => {
+    it("matches explicit granular grants case-insensitively and supports namespace wildcards", () => {
         expect(
-            expandLegacyNethackPermissions([
-                NethackPermissions.Chatbot.use,
-                "NETHACK.CHATBOT.USE",
-                "another.application.permission",
-            ]),
-        ).toEqual([NethackPermissions.Chatbot.use, "another.application.permission"]);
+            hasNethackPermission(
+                ["nEtHaCk.TeAmS.dIrEcToRy.ReAd"],
+                NethackPermissions.Teams.Directory.read,
+            ),
+        ).toBe(true);
+        expect(
+            hasNethackPermission(["Nethack.Teams.all"], NethackPermissions.Teams.Directory.read),
+        ).toBe(true);
+        expect(
+            hasNethackPermission(["Nethack.Teams.all"], NethackPermissions.Projects.Review.read),
+        ).toBe(false);
+    });
+    it("does not grant or evaluate permissions belonging to other apps", () => {
+        expect(getNethackPermissions(["OtherApp.Teams.create"])).not.toContain(
+            "OtherApp.Teams.create",
+        );
+        expect(hasNethackPermission(["OtherApp.all"], "OtherApp.Teams.create")).toBe(false);
+        expect(
+            hasNethackPermission(["OtherApp.all"], NethackPermissions.Teams.Directory.read),
+        ).toBe(false);
+        expect(new DelegatedPermissionSet([]).has(NethackPermissions.Teams.create)).toBe(false);
+        expect(hasNethackPermission([], NethackPermissions.Teams.create)).toBe(true);
     });
 });

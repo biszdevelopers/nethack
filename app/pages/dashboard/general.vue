@@ -7,7 +7,7 @@ definePageMeta({
 });
 
 useHead({
-    title: `General | ${WEBSITE_NAME}`,
+    title: `Project submission | ${WEBSITE_NAME}`,
 });
 
 const { data: hackathon, error: hackathonError } = await useApiFetch("/api/seasons/active", {
@@ -62,11 +62,11 @@ onUnmounted(() => {
 
 const links = ref<ButtonProps[]>([
     {
-        label: "Check Schedule",
+        label: "View Showcase",
         color: "neutral",
         variant: "subtle",
         trailingIcon: "i-lucide-arrow-right",
-        href: "/",
+        href: "/showcase",
     },
 ]);
 
@@ -83,7 +83,7 @@ const links_noteam = ref<ButtonProps[]>([
 
 <template>
     <div>
-        <h1 class="sr-only">General</h1>
+        <h1 class="sr-only">Project submission</h1>
         <div v-if="data?.team == null && hackathon?.status !== 'not_started'">
             <UPageCTA
                 :links="links_noteam"
@@ -93,7 +93,7 @@ const links_noteam = ref<ButtonProps[]>([
         </div>
 
         <div v-else-if="hackathon?.status !== 'not_started'" class="">
-            <h2 class="text-3xl bold mb-4">General</h2>
+            <h2 class="text-3xl bold mb-4">Project submission</h2>
 
             <p v-if="data?.team?.project.submitted" class="mb-4 glow">
                 You have submitted your project. Congratulations! 🎉
@@ -113,7 +113,7 @@ const links_noteam = ref<ButtonProps[]>([
             <UPageCTA
                 :links="links"
                 title="Hackathon not started yet!"
-                description="Stay tuned for news and check out the schedule!"
+                description="Stay tuned for news and explore past projects in the showcase!"
             />
         </div>
     </div>

@@ -1,9 +1,10 @@
----
-layout: home
----
+# nethack developer documentation
 
-<InteractiveHero />
+Teams, judging, and showcase on Nuxt 4 and PostgreSQL. This source documentation builds separately and is not hosted by the application.
 
-<div class="vp-text-center vp-mt-1">
-  <QuoteCycler />
-</div>
+- [Getting started](./guide/getting-started)
+- [Project overview](./guide/project-overview)
+- [Pages](./frontend/pages)
+- [API reference](./backend/api-reference)
+- [Authentication](./architecture/auth)
+- [Security](./deployment/security)

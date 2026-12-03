@@ -1,13 +1,44 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Existing API fixtures exercise the retained PostgreSQL configuration mode.
-
-// Graph env vars used by server/plugins/microsoft.ts. These are read at module load time, so they
-// must be set before any test imports those modules. The values mirror the
-// previously hardcoded configuration so existing assertions still hold.
-process.env.MICROSOFT_TENANT_ID = "cbc6e1e2-a6bb-4002-bbdc-6da892a051a7";
-process.env.MICROSOFT_CLIENT_ID = "868b989e-6574-4795-bcfb-8db37bee1c37";
+// Legacy isolated route fixtures keep their simulated cached YAML in SQLite.
+// Mock only the RAM-read boundary; cache/loader suites unmock it to test real I/O
+// and prove that production never falls back to PostgreSQL event settings.
+vi.mock("~~/server/utils/hackathon-config", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("~~/server/utils/hackathon-config")>();
+    const { hackathon } = await import("~~/server/database/schema");
+    return {
+        ...actual,
+        readHackathonConfig: vi.fn(async (event?: any) => {
+            if (event?.context.hackathonConfig) return event.context.hackathonConfig;
+            const [fixture] = event?.context.drizzle
+                ? await event.context.drizzle.select().from(hackathon).limit(1)
+                : [];
+            return {
+                id: 1,
+                status: "not_started",
+                voting_enabled: 0,
+                results_published: 0,
+                show_scores: 0,
+                show_ranking: 0,
+                submitted_count: 0,
+                max_votes_per_user: 0,
+                judging_open: 0,
+                schedule_start: null,
+                schedule_end: null,
+                start_timestamp: 0,
+                end_timestamp: 0,
+                voting_start_timestamp: 0,
+                voting_end_timestamp: 0,
+                results_open_timestamp: 0,
+                theme_name: null,
+                theme_description: null,
+                announcement: null,
+                ...fixture,
+            };
+        }),
+    };
+});
 
 // Runtime-agnostic sqlite statement wrapper.
 // Under Bun we use bun:sqlite; under Node.js we use better-sqlite3.

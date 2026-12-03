@@ -53,20 +53,6 @@ useHead({
 
         <section class="border-t border-default bg-elevated px-6 py-20 sm:px-10 lg:px-16 lg:py-28">
             <div class="mx-auto max-w-7xl">
-                <div class="mb-10 flex flex-wrap items-end justify-between gap-5">
-                    <div>
-                        <p class="font-mono text-xs tracking-[0.28em] text-error uppercase">
-                            Previous season
-                        </p>
-                        <h2 class="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">
-                            From the archive
-                        </h2>
-                    </div>
-                    <p class="max-w-md text-sm leading-6 text-muted sm:text-base">
-                        Revisit the projects that broke through the noise and made themselves heard.
-                    </p>
-                </div>
-
                 <NuxtLink
                     to="/showcase/signal"
                     class="signal-card group relative block min-h-[30rem] overflow-hidden border border-white/10 bg-black text-white sm:min-h-[36rem]"
@@ -105,8 +91,6 @@ useHead({
                 </NuxtLink>
             </div>
         </section>
-
-        <ShowcaseSeasonArchive />
     </div>
 </template>
 

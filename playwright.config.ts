@@ -31,7 +31,6 @@ export default defineConfig({
             DATABASE_URL: process.env.BASISHACKS_E2E_DATABASE_URL || "",
             BASIS_AUTH_COOKIE_SECRET: "browser-e2e-cookie-secret-at-least-32-bytes",
             TRUSTED_PROXY_HOPS: "0",
-            DISABLE_DEBUG_ROUTES: "1",
         },
     },
 });

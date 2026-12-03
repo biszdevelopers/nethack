@@ -17,7 +17,8 @@ const { data: seasons, error } = await useApiFetch<PublicSeason[]>("/api/seasons
 if (error.value) throw error.value;
 
 const season = seasons.value?.find((item) => item.id === seasonId) ?? null;
-if (!season || season.is_active || season.status === "not_started" || season.status === "paused") {
+// The singleton event status describes the current event, not archive availability.
+if (!season || season.is_active) {
     throw createError({ statusCode: 404, statusMessage: "Season archive not found", fatal: true });
 }
 

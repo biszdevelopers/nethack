@@ -117,8 +117,7 @@ jobs:
                   DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/basishacks_test
                   BASISHACKS_POSTGRES_TEST: "1"
 
-            # `prebuild` builds the VitePress site before Nuxt, so docs
-            # dependencies must be installed before the app build.
+            # Documentation builds independently from the application.
             - name: Cache docs dependencies
               uses: actions/cache@v4
               with:

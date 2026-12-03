@@ -1,35 +1,14 @@
 import type { PermissionRequirement } from "@basis/schema/permissions";
-import {
-    expandLegacyNethackPermissions,
-    NethackPermissions,
-    satisfiesNethackRequirement,
-} from "~~/shared/permissions";
-import { isInitialAdminEmail } from "./initial-admins";
+import { getNethackPermissions, satisfiesNethackRequirement } from "~~/shared/permissions";
 
-export interface NethackPermissionUser {
-    email?: string | null;
-    is_admin?: boolean | number;
-}
-
-/** Add local administrator grants for designated or promoted users. */
-export function effectiveNethackPermissions(
-    permissions: Iterable<string> | undefined,
-    user?: NethackPermissionUser,
-): string[] {
-    const effective = expandLegacyNethackPermissions(permissions);
-    if (!user?.is_admin && !isInitialAdminEmail(user?.email)) return effective;
-
-    const allKey = NethackPermissions.all.toLocaleLowerCase("en-US");
-    if (!effective.some((permission) => permission.toLocaleLowerCase("en-US") === allKey)) {
-        effective.push(NethackPermissions.all);
-    }
-    return effective;
+/** Authentication is enforced by callers; only nethack gets these participant defaults. */
+export function effectiveNethackPermissions(permissions: Iterable<string> | undefined): string[] {
+    return getNethackPermissions(permissions);
 }
 
 export function hasEffectiveNethackPermission(
     permissions: Iterable<string> | undefined,
     requirement: PermissionRequirement,
-    user?: NethackPermissionUser,
 ): boolean {
-    return satisfiesNethackRequirement(effectiveNethackPermissions(permissions, user), requirement);
+    return satisfiesNethackRequirement(effectiveNethackPermissions(permissions), requirement);
 }

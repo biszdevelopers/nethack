@@ -4,11 +4,7 @@ import {
     commentContainsJudgeIdentity,
     isJudgeCommentReady,
 } from "../../shared/judge-comments";
-import {
-    JudgeCommentGuidanceSchema,
-    RubricDefinitionSchema,
-    SubmitTeamScoresRequest,
-} from "../../shared/schemas";
+import { SubmitTeamScoresRequest } from "../../shared/schemas";
 import { DEFAULT_RUBRIC_DEFINITION, withDefaultRubricCommentGuidance } from "../../shared/rubric";
 
 describe("judge comment templates", () => {
@@ -20,37 +16,6 @@ describe("judge comment templates", () => {
         expect(withDefaultRubricCommentGuidance(DEFAULT_RUBRIC_DEFINITION)).toEqual(
             DEFAULT_RUBRIC_DEFINITION,
         );
-    });
-
-    it("validates versioned guidance and customizable comment templates", () => {
-        expect(JudgeCommentGuidanceSchema.safeParse(DEFAULT_JUDGE_COMMENT_GUIDANCE).success).toBe(
-            true,
-        );
-        expect(
-            RubricDefinitionSchema.safeParse({
-                ...DEFAULT_RUBRIC_DEFINITION,
-                commentGuidance: {
-                    introduction: " ",
-                    guidelines: ["Keep feedback specific."],
-                    templates: [{ label: "Specific", body: "A reusable comment prompt." }],
-                },
-            }).success,
-        ).toBe(false);
-        expect(
-            JudgeCommentGuidanceSchema.safeParse({
-                ...DEFAULT_JUDGE_COMMENT_GUIDANCE,
-                templates: [
-                    { label: "Actionable", body: "One useful next step." },
-                    { label: " actionable ", body: "Another useful next step." },
-                ],
-            }).success,
-        ).toBe(false);
-        expect(
-            JudgeCommentGuidanceSchema.safeParse({
-                ...DEFAULT_JUDGE_COMMENT_GUIDANCE,
-                guidelines: Array.from({ length: 11 }, (_, index) => `Guideline ${index + 1}`),
-            }).success,
-        ).toBe(false);
     });
 
     it("requires a useful comment and rejects unfilled template guidance", () => {

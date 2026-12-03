@@ -93,32 +93,6 @@ interface ScoreFeedbackCriterionResponse {
     maxScore: number;
 }
 
-interface ScoreFeedbackEntryResponse {
-    reasoning: string;
-    rubric_name?: string;
-    rubric_version?: number;
-    track_name?: string;
-    normalized_score?: number;
-    scores?: Record<string, number>;
-    criteria?: ScoreFeedbackCriterionResponse[];
-    judge_id?: number;
-    judge_name?: string | null;
-}
-
-interface TeamScoreFeedbackResponse {
-    team_id: number;
-    season_id: number;
-    original_score: number | null;
-    displayed_score: number | null;
-    curve_preset: import("./score-curve").ScoreCurvePreset | null;
-    curve_label: string | null;
-    rank: number | null;
-    feedback_withheld_for_anonymity?: boolean;
-    /** Evaluations skipped because their saved rubric or scores could not be read. */
-    unavailable_evaluations: number;
-    feedback: ScoreFeedbackEntryResponse[];
-}
-
 interface PublicSeason {
     id: number;
     name: string;
@@ -132,12 +106,6 @@ interface PublicSeason {
     results_open_timestamp: number;
     theme_name: string | null;
     theme_description: string | null;
-}
-
-interface BoardApprovalResponse {
-    id: number;
-    board_approved_at: Date | null;
-    board_approved_by: number | null;
 }
 
 type CreateTeamResponse = APITeam;
@@ -168,20 +136,7 @@ type GetUserInvitesResponse = {
     invites: UserTeamInviteResponse[];
 };
 
-interface UpdateUserResponse {
-    message: string;
-}
-
-interface GetBallotResponse {
-    submitted: boolean;
-    projects: APITeam[];
-    scores: number[];
-    reasoning: string | null;
-    /** Maximum projects that may receive stars; zero means no cap. */
-    max_votes_per_user: number;
-}
-
-interface BallotSummaryItem {
+interface JudgingSummaryItem {
     season_id: number;
     season_name: string;
     project_count: number;
@@ -189,38 +144,7 @@ interface BallotSummaryItem {
     scored_count: number;
 }
 
-type GetBallotSummaryResponse = {
-    current: BallotSummaryItem | null;
-    past: BallotSummaryItem[];
+type GetJudgingSummaryResponse = {
+    current: JudgingSummaryItem | null;
+    past: JudgingSummaryItem[];
 };
-
-interface ElectionCandidate {
-    id: string;
-    shortName: string;
-    fullName: string;
-    email: string;
-}
-
-interface ElectionPosition {
-    title: string;
-    candidates: ElectionCandidate[];
-}
-
-interface ElectionResult {
-    totalBallots: number;
-    positions: {
-        title: string;
-        status: "elected" | "tie" | "no_votes";
-        winner?: string;
-        details?: string;
-    }[];
-}
-
-interface ElectionBallot {
-    id: number;
-    user_id: number;
-    name: string | null;
-    email: string | null;
-    submitted_at: number | null;
-    vote: Record<string, number | null>;
-}

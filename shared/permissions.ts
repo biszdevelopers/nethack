@@ -1,106 +1,141 @@
 import type { PermissionRequirement } from "@basis/schema/permissions";
 
-/** Canonical permissions issued by basis-auth for the nethack resource. */
+/** Nethack resource groups and CRUD behavior names follow basis-auth conventions. */
 export const NethackPermissions = {
-    all: "nethack.all",
-    Profile: { updateSelf: "nethack.Profile.updateSelf" },
     Teams: {
-        create: "nethack.Teams.create",
-        membersAddOwn: "nethack.Teams.membersAddOwn",
-        membersRemoveOwn: "nethack.Teams.membersRemoveOwn",
-        list: "nethack.Teams.list",
-        delete: "nethack.Teams.delete",
+        create: "Nethack.Teams.create",
+        update: "Nethack.Teams.update",
+        Members: { read: "Nethack.Teams.Members.read", delete: "Nethack.Teams.Members.delete" },
+        Invitations: {
+            create: "Nethack.Teams.Invitations.create",
+            read: "Nethack.Teams.Invitations.read",
+            update: "Nethack.Teams.Invitations.update",
+            delete: "Nethack.Teams.Invitations.delete",
+        },
+        Directory: { read: "Nethack.Teams.Directory.read" },
     },
     Projects: {
-        updateOwn: "nethack.Projects.updateOwn",
-        submitOwn: "nethack.Projects.submitOwn",
+        read: "Nethack.Projects.read",
+        update: "Nethack.Projects.update",
+        Submissions: { create: "Nethack.Projects.Submissions.create" },
+        Review: { read: "Nethack.Projects.Review.read" },
     },
-    Voting: { readOwn: "nethack.Voting.readOwn", submitOwn: "nethack.Voting.submitOwn" },
-    Judging: {
-        assignmentsRead: "nethack.Judging.assignmentsRead",
-        scoresWriteAssigned: "nethack.Judging.scoresWriteAssigned",
-        resultsRead: "nethack.Judging.resultsRead",
-        resultsCompute: "nethack.Judging.resultsCompute",
+    Evaluations: {
+        read: "Nethack.Evaluations.read",
+        create: "Nethack.Evaluations.create",
+        update: "Nethack.Evaluations.update",
+        delete: "Nethack.Evaluations.delete",
     },
-    Seasons: {
-        create: "nethack.Seasons.create",
-        update: "nethack.Seasons.update",
-        delete: "nethack.Seasons.delete",
-        activate: "nethack.Seasons.activate",
-    },
-    Hackathon: { read: "nethack.Hackathon.read", update: "nethack.Hackathon.update" },
-    Users: { list: "nethack.Users.list", delete: "nethack.Users.delete" },
-    Debug: {
-        filesRead: "nethack.Debug.filesRead",
-        filesWrite: "nethack.Debug.filesWrite",
-        deepseekRead: "nethack.Debug.deepseekRead",
-        deepseekWrite: "nethack.Debug.deepseekWrite",
-    },
-    Chatbot: { use: "nethack.Chatbot.use" },
-    Database: { export: "nethack.Database.export" },
 } as const;
 
-/**
- * Temporary compatibility grants for accounts created before nethack moved
- * from role strings to granular basis-auth permissions.
+export const NETHACK_PERMISSION_DEFINITIONS = [
+    {
+        permission: NethackPermissions.Teams.create,
+        default: true,
+        description: "Create your own team while team creation is open.",
+    },
+    {
+        permission: NethackPermissions.Teams.update,
+        default: true,
+        description: "Rename your own team while it remains editable.",
+    },
+    {
+        permission: NethackPermissions.Teams.Members.read,
+        default: true,
+        description: "Read your own team's membership and contact details.",
+    },
+    {
+        permission: NethackPermissions.Teams.Members.delete,
+        default: true,
+        description: "Leave your team or remove a member from your own team while editing is open.",
+    },
+    {
+        permission: NethackPermissions.Teams.Invitations.create,
+        default: true,
+        description: "Invite a member to your own team.",
+    },
+    {
+        permission: NethackPermissions.Teams.Invitations.read,
+        default: true,
+        description: "Read invitations addressed to you and invitations for your own team.",
+    },
+    {
+        permission: NethackPermissions.Teams.Invitations.update,
+        default: true,
+        description: "Accept an invitation addressed to you.",
+    },
+    {
+        permission: NethackPermissions.Teams.Invitations.delete,
+        default: true,
+        description:
+            "Decline an invitation addressed to you or revoke an invitation for your own team.",
+    },
+    {
+        permission: NethackPermissions.Projects.read,
+        default: true,
+        description: "Read your own private project; submitted public projects need no grant.",
+    },
+    {
+        permission: NethackPermissions.Projects.update,
+        default: true,
+        description: "Edit your own team's project and track before final submission.",
+    },
+    {
+        permission: NethackPermissions.Projects.Submissions.create,
+        default: true,
+        description: "Finalize your own team's project submission while submissions are open.",
+    },
+    {
+        permission: NethackPermissions.Teams.Directory.read,
+        default: false,
+        description: "Read member/contact details across teams.",
+    },
+    {
+        permission: NethackPermissions.Projects.Review.read,
+        default: false,
+        description: "Read private project drafts and unpublished score metadata across teams.",
+    },
+    {
+        permission: NethackPermissions.Evaluations.read,
+        default: false,
+        description:
+            "Read the evaluation queue, rubric, progress, drafts, and your evaluation history.",
+    },
+    {
+        permission: NethackPermissions.Evaluations.create,
+        default: false,
+        description: "Finalize an evaluation of an eligible project other than your own.",
+    },
+    {
+        permission: NethackPermissions.Evaluations.update,
+        default: false,
+        description: "Save your own evaluation draft.",
+    },
+    {
+        permission: NethackPermissions.Evaluations.delete,
+        default: false,
+        description: "Discard your own evaluation draft.",
+    },
+] as const;
+
+export const DEFAULT_NETHACK_PERMISSIONS: readonly string[] = NETHACK_PERMISSION_DEFINITIONS.filter(
+    (entry) => entry.default,
+).map((entry) => entry.permission);
+
+/** Nethack-only baseline, always added after authentication regardless of AT grants.
+ * Legacy roles, local is_admin flags, and grants for other apps confer no access.
  */
-const LEGACY_PARTICIPANT_PERMISSIONS = [
-    NethackPermissions.Profile.updateSelf,
-    NethackPermissions.Teams.create,
-    NethackPermissions.Teams.membersAddOwn,
-    NethackPermissions.Teams.membersRemoveOwn,
-    NethackPermissions.Projects.updateOwn,
-    NethackPermissions.Projects.submitOwn,
-    NethackPermissions.Voting.readOwn,
-    NethackPermissions.Voting.submitOwn,
-    NethackPermissions.Chatbot.use,
-] as const;
-
-const LEGACY_JUDGE_PERMISSIONS = [
-    ...LEGACY_PARTICIPANT_PERMISSIONS,
-    NethackPermissions.Judging.assignmentsRead,
-    NethackPermissions.Judging.scoresWriteAssigned,
-] as const;
-
-export function expandLegacyNethackPermissions(
-    permissions: Iterable<string> | undefined,
-): string[] {
-    const effective = new Map<string, string>();
-    const add = (permission: string) => {
-        const key = permission.toLocaleLowerCase("en-US");
-        if (!effective.has(key)) effective.set(key, permission);
-    };
-
-    let hasGranularNethackGrant = false;
-    for (const permission of permissions ?? []) {
-        const normalized = permission.toLocaleLowerCase("en-US");
-        if (normalized.startsWith("nethack.")) hasGranularNethackGrant = true;
-        add(permission);
-        switch (normalized) {
-            case "participant":
-                LEGACY_PARTICIPANT_PERMISSIONS.forEach(add);
-                break;
-            case "judge":
-                LEGACY_JUDGE_PERMISSIONS.forEach(add);
-                break;
-            case "admin":
-                add(NethackPermissions.all);
-                break;
-        }
-    }
-
-    // Clients that only issue identity scopes still get normal participant
-    // capabilities. Elevated judge/admin access still requires an explicit grant.
-    if (!hasGranularNethackGrant) {
-        LEGACY_PARTICIPANT_PERMISSIONS.forEach(add);
-    }
-
-    return [...effective.values()];
+export function getNethackPermissions(permissions: Iterable<string> | undefined): string[] {
+    const grants = [...(permissions ?? [])].map((permission) => permission.trim());
+    return NETHACK_PERMISSION_DEFINITIONS.filter(
+        (entry) => entry.default || permissionSatisfiedBy(grants, entry.permission),
+    ).map((entry) => entry.permission);
 }
 
 /** Case-insensitive permission match with `namespace.all` wildcard support. */
 function permissionSatisfiedBy(permissions: Iterable<string>, required: string): boolean {
     const requiredKey = required.trim().toLocaleLowerCase("en-US");
+    if (!requiredKey.startsWith("nethack.")) return false;
     for (const permission of permissions) {
         const grantedKey = permission.trim().toLocaleLowerCase("en-US");
         if (grantedKey === requiredKey) return true;
@@ -133,5 +168,8 @@ export function hasNethackPermission(
     permissions: Iterable<string> | undefined,
     requirement: PermissionRequirement,
 ): boolean {
-    return satisfiesNethackRequirement(expandLegacyNethackPermissions(permissions), requirement);
+    return (
+        !!requirement &&
+        satisfiesNethackRequirement(getNethackPermissions(permissions), requirement)
+    );
 }

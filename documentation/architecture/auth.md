@@ -36,21 +36,21 @@ After an external redirect, route middleware first reconciles `/api/auth/session
 The `users` table contains nullable `auth_issuer` and `auth_subject` columns with a unique composite index.
 
 1. A returning identity is resolved by exact issuer and subject.
-2. On the first basis-auth login only, the email returned by the configured basis-auth UserInfo endpoint may link to an existing unlinked local user using normalized lowercase comparison. If there is no match, the callback creates a local user. Initial administrator emails are recognized case-insensitively.
+2. On the first basis-auth login only, the email returned by the configured basis-auth UserInfo endpoint may link to an existing unlinked local user using normalized lowercase comparison. If there is no match, the callback creates a local user.
 3. Linking preserves the local integer user ID and all records that reference it.
 4. A returning user can update their local email from UserInfo when the address is available. The callback rejects email collisions and attempts to link a second identity to an already linked account.
 5. The callback requires an email from subject-validated UserInfo and rejects an explicitly unverified address (`email_verified: false`). Account linking depends on the configured basis-auth provider controlling which address it returns for each subject. If the local account referenced by an existing flow has been deleted, the stale token cookie is cleared and the callback proceeds as a fresh login instead of trapping the browser in a mismatch loop. `GET /api/auth/session` likewise clears and rejects a token whose local user row no longer exists, instead of reporting a logged-in user that every protected route would reject.
 
 The callback stores the basis-auth picture URL from the validated ID token or subject-validated UserInfo. The avatar endpoint loads it from the configured issuer and falls back to an identicon if the provider image is unavailable. Existing local avatars remain usable until a login supplies a provider URL.
 
-## Roles and sessions
+## Granular permissions and sessions
 
-The designated initial administrators are matched by email case-insensitively, are seeded on startup, and cannot be demoted. Existing administrators can promote or demote other users with `PATCH /api/users/:id/admin`; attempts to demote an initial administrator or self-demote are rejected. A token without any granular `nethack.*` grant receives the participant bundle, so an identity-only basis-auth client still works, while judge and administrator routes continue to require explicit grants or local administrator status.
+Every authenticated nethack user always receives the participant leaves listed in the [permission catalog](../shared/permissions), regardless of AT grant contents. This baseline is nethack-exclusive; shared basis-auth and other apps are unchanged. Legacy roles, formerly hardcoded email lists, and local is_admin fields confer no rights. Existing stored flags are retained inert. Elevated leaves require explicit grants in a verified token.
 
 The encrypted `basis-auth-tokens` cookie carries the basis-auth access token and refresh token; the browser cannot read it. Protected routes verify the access token from that cookie or an explicit bearer header before applying local authorization:
 
 - `requireUser(event, permission?)` loads the local user and optionally enforces a permission requirement.
-- Judge and administrator surfaces require the corresponding granular `nethack.Judging.*` or `nethack.all` permission through `requireUser`.
+- Restricted actions require their exact granular nethack leaf through `requireUser`; no local role bypass exists.
 
 The frontend middleware is a convenience redirect and is never the only authorization check.
 
@@ -58,7 +58,7 @@ The frontend middleware is a convenience redirect and is never the only authoriz
 
 Protected APIs trust basis-auth access tokens only. Validation requires the basis-auth JWKS signature, RS256, the exact configured issuer, the configured audience, `typ=at+jwt`, a valid expiry, and basis-schema access-token claims. The subject maps to a local user through the same issuer-and-subject link. Route access is evaluated from the JWT `permissions` array with the shared nethack permission hierarchy.
 
-For accounts carrying the former `participant`, `judge`, or `admin` permission, nethack expands that legacy value into the corresponding granular permission bundle before server checks and frontend display gating. This compatibility bridge does not discard granular permissions already present in the token.
+Legacy participant/judge/admin strings and obsolete custom action names are not translated. The effective session contains only recognized nethack leaves plus the unconditional participant baseline. Missing or invalid credentials still fail authentication.
 
 The browser never receives the access or refresh token. Protected browser requests rely on the encrypted HTTP-only cookie; explicit bearer clients can still call the same APIs. The frontend unwraps `APIResponse.data`, converts failed envelopes with `APIError.from`, and redirects to `/api/login` once on a 401 without looping through auth endpoints. Token rotation and refresh happen server-side.
 
@@ -66,4 +66,4 @@ Backchannel revocations are recorded with an insert-first, guarded-update sequen
 
 ## Retired provider surface
 
-nethack no longer exposes its native authorization, token, UserInfo, authorization-session, or application-management routes and pages. The legacy `oauth2_applications` table and existing rows remain untouched for audit and rollback. Graph integration is separate and cannot authenticate a nethack session.
+nethack no longer exposes its native authorization, token, UserInfo, authorization-session, or application-management routes and pages. The legacy `oauth2_applications` table and existing rows remain untouched for audit and rollback. Graph integration has been removed.

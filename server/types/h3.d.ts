@@ -1,4 +1,5 @@
 import type { DrizzleDatabase } from "~~/server/database";
+import type { HackathonConfig } from "~~/server/utils/hackathon-config";
 import type { Hackathon, User } from "~~/shared/database";
 
 declare module "h3" {
@@ -10,7 +11,8 @@ declare module "h3" {
         /** Local user row resolved once while validating the current access token. */
         basisAuthValidatedUser?: { subject: string; user: User };
         /** Per-request merged hackathon state, reused by repeated read helpers. */
-        cachedHackathon?: Hackathon | null;
+        cachedHackathon?: Hackathon;
+        hackathonConfig?: HackathonConfig;
     }
 }
 

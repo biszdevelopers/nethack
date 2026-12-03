@@ -10,8 +10,8 @@ import { clearBasisAuthUserSession, readBasisAuthUserSession } from "./basis-aut
 export async function requireUser(event: H3Event, permissions?: PermissionRequirement) {
     const payload = event.context.oauth2?.payload ?? (await verifyOAuth2JWT(event));
     const user = event.context.oauth2?.user ?? (await resolveOAuth2User(event, payload));
-    const effectivePermissions = effectiveNethackPermissions(payload.permissions, user);
-    if (permissions && !hasEffectiveNethackPermission(payload.permissions, permissions, user)) {
+    const effectivePermissions = effectiveNethackPermissions(payload.permissions);
+    if (permissions && !hasEffectiveNethackPermission(payload.permissions, permissions)) {
         throw createError({
             statusCode: 403,
             statusMessage: "insufficient_permission",

@@ -4,7 +4,6 @@ import {
     resetTestContext,
     resetMockState,
     setupNitroGlobals,
-    mockBody,
     seedHackathon,
     seedSeason,
     type TestContext,
@@ -13,7 +12,6 @@ import {
 let ctx: TestContext;
 let listHandler: any;
 let activeGetHandler: any;
-let activePatchHandler: any;
 
 beforeAll(async () => {
     setupNitroGlobals();
@@ -21,14 +19,12 @@ beforeAll(async () => {
     const seasonsDb = await import("~~/server/utils/database/seasons");
     vi.stubGlobal("getSeasons", seasonsDb.getSeasons);
     vi.stubGlobal("getActiveSeason", seasonsDb.getActiveSeason);
-    vi.stubGlobal("setActiveSeason", seasonsDb.setActiveSeason);
 
     const hackathonDb = await import("~~/server/utils/database/hackathon");
     vi.stubGlobal("getHackathon", hackathonDb.getHackathon);
 
     listHandler = (await import("~~/server/api/seasons/index.get")).default;
     activeGetHandler = (await import("~~/server/api/seasons/active.get")).default;
-    activePatchHandler = (await import("~~/server/api/seasons/active.patch")).default;
 });
 
 beforeEach(async () => {
@@ -72,7 +68,7 @@ describe("GET /api/seasons", () => {
         expect(result[1]).toHaveProperty("name", "Season 2");
     });
 
-    it("redacts unreleased themes and excludes organizer-only season fields", async () => {
+    it("uses cached YAML settings rather than stored season fields and excludes internal metadata", async () => {
         seedSeason(ctx, {
             name: "Future Season",
             is_active: 0,
@@ -92,8 +88,8 @@ describe("GET /api/seasons", () => {
             name: "Live Season",
             is_active: 0,
             status: "in_progress",
-            theme_name: "Published theme",
-            theme_description: "Published details",
+            theme_name: "Test Theme",
+            theme_description: "A test theme",
         });
 
         const result = await listHandler(createEvent());
@@ -101,11 +97,17 @@ describe("GET /api/seasons", () => {
         const pausedSeason = result.find((season: PublicSeason) => season.name === "Paused Season");
         const liveSeason = result.find((season: PublicSeason) => season.name === "Live Season");
 
-        expect(futureSeason).toMatchObject({ theme_name: null, theme_description: null });
-        expect(pausedSeason).toMatchObject({ theme_name: null, theme_description: null });
+        expect(futureSeason).toMatchObject({
+            theme_name: "Test Theme",
+            theme_description: "A test theme",
+        });
+        expect(pausedSeason).toMatchObject({
+            theme_name: "Test Theme",
+            theme_description: "A test theme",
+        });
         expect(liveSeason).toMatchObject({
-            theme_name: "Published theme",
-            theme_description: "Published details",
+            theme_name: "Test Theme",
+            theme_description: "A test theme",
         });
         expect(futureSeason).not.toHaveProperty("score_curve_preset");
         expect(futureSeason).not.toHaveProperty("rubric_version_id");
@@ -123,34 +125,12 @@ describe("GET /api/seasons/active", () => {
         expect(result).toHaveProperty("theme_name", "Test Theme");
     });
 
-    it("returns 404 when no hackathon exists", async () => {
+    it("returns YAML event settings when the deprecated hackathon table has no row", async () => {
         resetTestContext(ctx);
         // No hackathon row seeded
 
-        await expect(activeGetHandler(createEvent())).rejects.toMatchObject({ statusCode: 404 });
-    });
-});
-
-describe("PATCH /api/seasons/active", () => {
-    it("requires PORTAL_SEASONS_EDIT permission", async () => {
-        vi.mocked(globalThis.requirePermission).mockRejectedValue(
-            Object.assign(new Error("Insufficient permissions"), { statusCode: 403 }),
-        );
-
-        mockBody.value = { season_id: 1 };
-
-        await expect(activePatchHandler(createEvent())).rejects.toMatchObject({ statusCode: 403 });
-    });
-
-    it("sets the active season", async () => {
-        (globalThis as any).requirePermission.mockResolvedValue({ id: 1, role: "admin" });
-
-        const s2 = seedSeason(ctx, { name: "Season 2", is_active: 0 });
-
-        mockBody.value = { season_id: s2.id };
-
-        const result = await activePatchHandler(createEvent());
-
-        expect(result).toEqual({ message: "Active season updated" });
+        await expect(activeGetHandler(createEvent())).resolves.toMatchObject({
+            status: "not_started",
+        });
     });
 });

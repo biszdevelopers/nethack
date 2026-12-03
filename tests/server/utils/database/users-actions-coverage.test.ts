@@ -120,7 +120,7 @@ describe("existing basis-auth link update actions", () => {
         ).resolves.toBeNull();
     });
 
-    it("promotes a designated initial administrator on link and on creation", async () => {
+    it("does not promote formerly hardcoded administrator emails on link or creation", async () => {
         const existing = await findOrLinkBasisAuthUser(event, identity);
         const relinked = await findOrLinkBasisAuthUser(event, {
             ...identity,
@@ -135,9 +135,9 @@ describe("existing basis-auth link update actions", () => {
         expect(relinked).toMatchObject({
             id: existing.id,
             email: "cindy.cheng-bisz@basischina.com",
-            is_admin: 1,
+            is_admin: 0,
         });
-        expect(created).toMatchObject({ is_admin: 1 });
+        expect(created).toMatchObject({ is_admin: 0 });
     });
 });
 

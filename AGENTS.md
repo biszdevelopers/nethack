@@ -1,311 +1,39 @@
 # AGENTS.md — basishacks
 
-This file contains project-specific context for AI coding agents. The reader is assumed to know nothing about the codebase.
+## Scope
 
----
+Nuxt 4 + Vue 3 + Nuxt UI application for team creation/management (including project submission), judging with drafts/history, and public showcase archives. Keep those three features working. The moderator portal, hosted wiki, profile editor/directory, voting, Graph integration, debug/AI tools, and their APIs have been removed.
 
-## Project Overview
+## Structure and conventions
 
-`basishacks` is the official website for the BIBS-C Network Hackathon. It is a full-stack Nuxt 4 application that manages:
+- `app/pages/dashboard/`: team overview, invitations, team form, and project submission.
+- `app/pages/judging/`: judging overview, queue, and history; fullwidth workspace.
+- `app/pages/showcase/`: featured and archived showcases. The home page at `/` shows event information.
+- `server/api/`: only authentication, public user/avatar reads, team/invitation/project operations, judging, and season/rubric reads.
+- `server/database/schema.ts`: canonical Drizzle PostgreSQL schema; migrations in `drizzle/postgres/` run under an advisory lock at startup.
+- All request DB access uses `event.context.drizzle`; helpers live in `server/utils/database/`.
+- Both Node.js 24+ and Bun 1.3.14 use the `postgres` driver and Nitro `node-server` output.
+- Legacy tables/migrations are retained for database/import compatibility; do not drop historical data as part of source cleanup.
+- There is no web administration API. Live event settings come only from YAML (`YAML_SOURCE_HACKATHON=local|remote`, with `HACKATHON_CONFIG_PATH` a local path or HTTPS assets.bisz.dev URL). The RAM cache is loaded at startup and refreshed every 10 minutes in the background, retaining the prior snapshot on failure. Every successful sync attempts an atomic source-bound disk backup; startup can use that validated backup if the source fails. PostgreSQL event-setting columns are ignored and must not be migrated, deleted, or updated by this configuration flow. Rubrics are materialized into immutable PostgreSQL versions. Trusted operations provision season identities in PostgreSQL; permissions are granular basis-auth leaves plus an unconditional authenticated participant baseline local to nethack. Role strings, hardcoded emails, and is_admin flags grant no access; other apps receive no defaults.
+- Runtime assets live in project-root `/assets`, separate from showcase media in `public/assets`. Preserve runtime storage during deployment.
+- Auth uses basis-auth OIDC, PKCE, state/nonce, encrypted HTTP-only cookies, and signed backchannel notifications. The sibling `../basis-schema/src` workspace supplies shared contracts.
+- Require server-side identity/permission checks for mutations and judging; validate input with shared Zod schemas. Use public converters to redact internal fields.
+- Cookie mutations enforce same-origin requests; only the signed basis-auth backchannel is exempt. All routes deny framing.
+- Project text renders via `SafeComark` with raw HTML disabled. UI uses `<script setup lang="ts">`, Nuxt UI, and both light/dark palettes.
+- Preserve AI-use disclosure in team/project forms, judging, history, and showcase.
+- Finalized judging rows determine queue progress; refresh queue and summary after submission. Drafts pin immutable rubric versions. Missing legacy rubrics must not erase history details.
 
-- Hackathon registration and scheduling
-- Team creation and management
-- Project submission (name, description, AI-use disclosure, demo URL, repo URL)
-- Peer voting and judge scoring
-- basis-auth login and resource-token integration
-- Admin-editable season announcements and season lifecycle management
+## Commands
 
-The stack is Vue 3 (frontend) + Nitro (backend) + PostgreSQL via Drizzle ORM and the `postgres` driver. Bun 1.3.14 and Node.js use the same database implementation.
+`bun install`, `bun run dev --https`, `bun run build`, `bun run start`, `bun run typecheck`, `bun run lint`, `bun run format`.
 
----
+Tests use `bun run test` (Vitest), never `bun test`. The test run refreshes `tests/.test-meta.json`. Isolated tests use SQLite fixtures; PostgreSQL integration and browser tests need configured services. Browser tests require a dedicated `basishacks_e2e` database.
 
-## Technology Stack
+Use double quotes, semicolons, four-space indentation, trailing commas, and a 100-column width. Prefer `~~/` for project-root imports. Run `bun run format` before committing.
 
-| Layer | Technology |
-| --- | --- |
-| Framework | Nuxt 4 (^4.6.4) |
-| UI | `@nuxt/ui` ^4.12.0 (Tailwind CSS v4 based) |
-| Language | TypeScript (^6.0.3) |
-| Runtime | Node.js >= v24 or Bun 1.3.14 (dual-runtime support) |
-| Package Manager | Bun 1.3.14 or npm |
-| Database | PostgreSQL via Drizzle ORM and `postgres` |
-| Auth | basis-auth OpenID Connect with encrypted HTTP-only token cookies |
-| Validation | Zod 4.x (^4.6.7) |
-| Markdown | `@comark/vue` (safe rendering through `SafeComark`) |
-| Fonts | `@nuxt/fonts` ^1.2.0 (local provider, Monaspace Neon) |
-| Icons | `@nuxt/icon` with `@iconify-json` (fluent, heroicons, lucide, material-symbols, simple-icons) |
-| Linting | `@nuxt/eslint` + Oxfmt ^0.78.0 |
-| Deployment | Node.js server (VPS; Bun also supported) |
+## Documentation
 
----
-
-## Directory Structure
-
-```
-app/                # Nuxt app (Vue frontend)
-  assets/css/       # Global styles (Tailwind + custom utilities)
-  components/       # Vue components
-  layouts/          # Nuxt layouts (default, dashboard, fullwidth, etc.)
-  middleware/       # Route middleware (auth.ts)
-  pages/            # File-based routing
-  utils/            # Frontend utilities (consts, errors, loading)
-
-server/             # Nitro backend
-  api/              # API route handlers (file-based)
-  middleware/       # Server middleware (OAuth2 authorize)
-  plugins/          # Nitro plugins (DB init, Graph integration, environment validation)
-  database/         # Drizzle ORM schema, PostgreSQL connection, and migrations
-    schema.ts       # Canonical Drizzle schema
-    migrate.ts      # Advisory-locked PostgreSQL migration and seed runner
-    index.ts        # Bounded PostgreSQL pool shared by Bun and Node.js
-  types/            # Type augmentations (H3EventContext)
-  utils/            # Server utilities
-    database/       # Per-table Drizzle helpers
-    auth.ts         # requireUser / requireJudge / requireAdmin
-    convert.ts      # DB row -> public API object transformers
-    rateLimit.ts    # In-memory rate limiter
-    oauth2.ts       # OAuth2 logic
-    profile.ts      # Profile picture helpers
-    assets.ts       # Asset helpers
-    deepseek-store.ts
-
-shared/             # Code shared between client and server
-  schemas.ts        # Zod schemas for API input validation
-  database.d.ts     # TypeScript types matching DB schema exactly
-  responses.d.ts    # API response interface definitions
-  auth.d.ts         # basis-auth session type augmentation
-  permissions.ts    # Fine-grained permission constants and helpers
-  oauth2-scopes.ts  # OAuth2 scope definitions
-  rubric.ts         # Judging rubric definitions
-
-sql/archive/        # Archived legacy SQL schema and migrations
-  init.sql          # Historical base schema
-  migration-*.sql   # Historical dated migrations
-  patch-*.sql       # Historical feature patches
-
-drizzle/            # Drizzle Kit generated migration files
-  *.sql             # Migration SQL
-  meta/             # Drizzle Kit metadata snapshots
-
-tests/              # Vitest test suite
-  **/*.test.ts      # API, server utility, shared, component, page, etc.
-  setup.ts          # Global test setup, in-memory DB, mocks
-
-bun-shim/           # Compatibility shim for `bun test`
-  shim.test.ts      # Prints guidance to use `bun run test`
-
-drizzle/postgres/   # PostgreSQL migrations and Drizzle Kit metadata
-```
-
----
-
-## Build & Development Commands
-
-```bash
-# Install dependencies
-bun i
-
-# PostgreSQL auto-migrates on server startup; manual Drizzle Kit command
-bun run db:migrate
-
-# Dev server (HTTPS, port 24598)
-bun dev --https
-# or
-npm run dev -- --https
-
-# Production build
-bun run build
-
-# Preview built app
-bun run preview   # port 24598
-
-# Run tests (Vitest; do NOT use `bun test`)
-bun run test
-```
-
----
-
-## Runtime Architecture
-
-### Local Development and Production (VPS)
-
-- Nitro preset: `node-server`.
-- Both runtimes require `DATABASE_URL` and use the same PostgreSQL driver.
-- `DATABASE_POOL_MAX` defaults to 10 and accepts validated values from 2 through 64.
-- `server/plugins/init-database.ts` creates the pool, applies advisory-locked migrations, seeds initial rows, and closes the pool during shutdown.
-- `server/middleware/02.database.ts` attaches the shared Drizzle instance to each request as `event.context.drizzle`.
-- Runtime uploads live under the project-root `/assets` directory. Git ignores this directory so it survives an in-place pull/build/start; back it up separately, and preserve or restore it before serving after a re-clone. The static showcase at `public/assets` is separate.
-- Profile image objects use SHA-256 content-addressed names under `/assets/userassets/profiles/`, deduplicated by image bytes and canonical extension. Cleanup only considers those managed profile objects after at least seven days and a locked database check confirms zero references. The application does not schedule cleanup of existing debug permalink files.
-
----
-
-## Auth & Roles
-
-Authentication is delegated to the separately deployed **basis-auth** OpenID Connect service. The login flow uses discovery, authorization code with S256 PKCE, state, nonce, a confidential client secret, validated ID tokens, and UserInfo.
-
-Graph integration is independent from login and must never create or authenticate a basishacks session.
-
-The encrypted HTTP-only cookie stores the validated basis-auth tokens and user identity. Session and role checks are enforced server-side through the helpers below.
-
-Roles:
-
-- `participant`
-- `judge`
-- `admin`
-
-Use the helpers in `server/utils/auth.ts` to enforce roles:
-
-- `requireUser(event)` — returns the full DB user row or 401
-- `requireJudge(event)` — 403 if not judge/admin
-- `requireAdmin(event)` — 403 if not admin
-
----
-
-## Database Conventions
-
-- All DB access goes through `event.context.drizzle` (Drizzle ORM).
-- Per-table helpers live in `server/utils/database/*.ts` (e.g., `users.ts`, `teams.ts`).
-- The canonical TypeScript types are in `shared/database.d.ts` (inferred from Drizzle schema).
-- PostgreSQL migration files are generated by Drizzle Kit and stored in `drizzle/postgres/`; startup applies them under an advisory lock through `server/database/migrate.ts`.
-- Profile themes are stored as `"mode|value"` strings in the DB and parsed into `{ mode, value }` objects in the API layer (`server/utils/convert.ts`).
-- `seasons.announcement` mirrors `hackathon.announcement`; admin PATCH writes both rows transactionally for the active season.
-
----
-
-## API Patterns
-
-- Route files use Nuxt/Nitro file-based naming: `server/api/teams/index.post.ts`.
-- Input validation is mandatory; use `readValidatedBody(event, Schema.parse)` or `getValidatedQuery(event, Schema.parse)`.
-- Shared Zod schemas are in `shared/schemas.ts`.
-- API responses should match the interfaces in `shared/responses.d.ts`.
-- Use `convertUserToPublic` and `convertTeamToPublic` to strip internal fields before returning data.
-- Rate limiting is applied with `applyRateLimit(handler)` from `server/utils/rateLimit.ts` (default: 120 requests/minute). See `documentation/deployment/rate-limiting.md` for usage.
-
----
-
-## Frontend Patterns
-
-- Both light and dark themes are fully supported. The header exposes a theme toggle (also reachable in the mobile menu), colour mode follows the system preference by default, and both palettes are contrast-checked by the browser sweep.
-- Pages use `<script setup lang="ts">`.
-- Global constants (`WEBSITE_NAME`, `THEME_NAME`) are imported from `~/utils/consts.ts`.
-- Fetch errors are handled with `getErrorMessage(e)` from `~/utils/errors.ts`.
-- The `auth` route middleware (`app/middleware/auth.ts`) redirects unauthenticated users to `/api/login?redirect=<requested-path>`.
-- Layouts are declared with `definePageMeta({ layout: '...' })`.
-- UI components come from `@nuxt/ui` (e.g., `UButton`, `UForm`, `UAlert`).
-- Run `bun run format` always before you commit
-
----
-
-## Code Style
-
-- Oxfmt config (`.oxfmtrc.json`): **semicolons enabled**, **double quotes**, `tabWidth: 4`, `trailingComma: all`, `printWidth: 100`.
-- ESLint is configured via `@nuxt/eslint` (`eslint.config.mjs`).
-- Prefer `const` and arrow functions where appropriate.
-- Use `~~/` for imports from the project root (especially in server code).
-
----
-
-## Testing
-
-Tests are run with **Vitest**:
-
-```bash
-bun run test            # one-shot run
-bun run test:watch      # watch mode
-bun run test:coverage   # with coverage
-```
-
-The authoritative test count is recorded in `tests/.test-meta.json`, which `bun run test` refreshes. Tests cover API endpoints, server utilities, database helpers, shared schemas, frontend components, pages, composables, and middleware. Most isolated API and database-helper tests still use in-memory SQLite fixtures; the PostgreSQL integration test separately validates migrations, JSON storage, and database constraints against a configured PostgreSQL service.
-
-Do **not** use `bun test`. Bun's native test runner cannot resolve Nuxt's `~~/` and `~/` path aliases. `bunfig.toml` redirects `bun test` to `bun-shim/shim.test.ts`, which prints guidance pointing to `bun run test`.
-
-Legacy files such as `tests/index.js`, `tests/test.oauth2.js`, and `tests/test.deepseek.ts` are kept for reference but are not part of the active Vitest suite.
-
----
-
-## Security Considerations
-
-- **Rate limiting** is in-memory and per-process. Under high concurrency or with multiple server instances, consider using a shared store (e.g., Redis).
-- **Cookie encryption secret** (`BASIS_AUTH_COOKIE_SECRET`) must be at least 32 bytes.
-- **Foreign keys** are enforced by PostgreSQL constraints.
-- **Input validation** is performed with Zod on every API endpoint.
-- **RBAC** is enforced server-side; never trust the frontend for permission checks.
-- **Graph API** calls are centralized in `server/plugins/microsoft.ts` for auditability and are not used for login.
-
----
-
-## Deployment
-
-The application is deployed as a Node.js server on a VPS:
-
-```bash
-# Build for production
-bun run build
-
-# Start the server with Bun 1.3.14
-bun run start
-
-# Or use the supported Node.js production launcher
-node start-fix.mjs
-```
-
----
-
-## Environment Variables
-
-Copy `.env.example` to `.env` and fill in at least the required values:
-
-### Required
-
-| Variable                   | Purpose                                                  |
-| -------------------------- | -------------------------------------------------------- |
-| `BASIS_AUTH_COOKIE_SECRET` | Cookie encryption key (>= 32 bytes)                      |
-| `DATABASE_URL`             | PostgreSQL connection URL for development and production |
-| `BASIS_AUTH_ISSUER`        | Exact basis-auth issuer URL                              |
-| `BASIS_AUTH_CLIENT_ID`     | Confidential basis-auth client ID for basishacks         |
-| `BASIS_AUTH_CLIENT_SECRET` | Confidential basis-auth client secret                    |
-| `BASIS_AUTH_RESOURCE`      | Required resource audience for basishacks access tokens  |
-
-`DATABASE_POOL_MAX` (default 10, range 2–64) is an optional deployment setting. Upload storage always uses the project-root `/assets` directory; it is not configured through an environment variable.
-
-### Optional (for Graph features)
-
-| Variable                  | Purpose                                           |
-| ------------------------- | ------------------------------------------------- |
-| `MICROSOFT_TENANT_ID`     | Tenant ID used only for Graph API access          |
-| `MICROSOFT_CLIENT_ID`     | Application ID used only for Graph API access     |
-| `MICROSOFT_CLIENT_SECRET` | Application secret used only for Graph API access |
-
-### Optional (for development)
-
-| Variable | Purpose |
-| --- | --- |
-| `CURRENT_URL_ORIGIN` | Public basishacks origin used to derive `/api/auth/basis/callback` (default `http://localhost:3000`) |
-| `DEEPSEEK_API_KEY` | DeepSeek API key for AI chat features |
-| `PORT` / `HOST` | Server port/host override (defaults: `3000` / `0.0.0.0`) |
-
-In production, these are configured in the server environment.
-
----
-
-## Useful Notes
-
-- PostgreSQL is the only source for all event settings and judging rubrics. Manage them through the admin portal; no file or remote assets configuration is used.
-- Active and historical seasons retain their settings in PostgreSQL. Activating a season applies its settings to the live singleton transactionally.
-- The admin-editable `announcement` is stored in PostgreSQL and shown above the schedule when nonempty.
-- Startup seeds an inactive `Next season` shell. The SQLite importer also treats the legacy `R1 2026–2027` shell as the same pristine seed state.
-- Team project submissions are only accepted while the hackathon status is `not_started` or `in_progress`.
-- Peer voting scores must sum to exactly 10.
-- Judge scoring uses the season's immutable rubric version, integer criteria ranges, and weights totaling 100 per track. Weighted normalized criteria are averaged to 0–100; the original score is retained when a display curve is applied.
-- Judge drafts can be resumed before finalization. Competitor comments are anonymous and become visible after results are published.
-- The judging queue marks a project evaluated only when the current judge has a committed `team_scores` row. After finalization the workspace re-reads the page and the progress summary from the server, so a scored project is never shown as unscored and **Next unscored** scans committed state.
-- Past evaluations always return a row, even when their immutable rubric is gone; the history page keeps the project details, AI-use disclosure, and written comment visible with an explicit unavailable-score state.
-- AI-use disclosure is shown in the judging workspace and history, the dashboard project card, the voting card, the past-season archive, the public results feedback panel, and the admin team-review modal.
-- User-authored project text is rendered with `SafeComark` → `@comark/vue`'s `Markdown` component using the `value` prop. Default plugins are disabled (no raw HTML parsing), `breaks()` preserves newlines, and links map to `SafeLink`.
-- The `/api/debug/*` routes expose DeepSeek chat sessions and existing file listings; these are intended for development only.
-- The administrator portal embeds the protected docs at `/developers/docs` in a same-origin iframe; `/docs/` also works standalone. Docs routes use `X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'`, while every other route keeps `DENY` / `'none'`. The docs theme's **Portal** link uses `target="_top"` to leave the iframe.
-
----
+Developer documentation remains in `documentation/` and builds independently; production does not serve or package it. README and `.env.example` describe required configuration. See the API reference for the retained route inventory.
 
 ## Documentation Maintenance
 

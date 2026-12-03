@@ -1,5 +1,5 @@
 import z from "zod";
-import rubrics, { type RubricDefinition } from "./rubric";
+import type { RubricDefinition } from "./rubric";
 import { hasUnfilledCommentTemplate, MIN_JUDGE_COMMENT_LENGTH } from "./judge-comments";
 
 export const MAX_EMAIL_LENGTH = 254;
@@ -7,21 +7,7 @@ export const MAX_PROJECT_NAME_LENGTH = 100;
 export const MAX_PROJECT_DESCRIPTION_LENGTH = 10_000;
 export const MAX_PROJECT_SOURCE_LENGTH = 2_000;
 export const MAX_URL_LENGTH = 2048;
-export const MAX_USER_NAME_LENGTH = 50;
-export const MAX_OAUTH2_CODE_LENGTH = 1024;
-export const MAX_CLIENT_ID_LENGTH = 256;
-export const MAX_CLIENT_SECRET_LENGTH = 512;
-export const MAX_CODE_VERIFIER_LENGTH = 128;
-export const MAX_REDIRECT_URI_LENGTH = 2048;
-export const MAX_SCOPE_LENGTH = 128;
-export const MAX_SECRET_ABBREVIATED_LENGTH = 16;
 export const MAX_REASONING_LENGTH = 10_000;
-export const MAX_VOTE_SCORES = 200;
-export const MAX_ELECTION_POSITIONS = 20;
-export const MAX_ELECTION_CANDIDATES = 50;
-export const MAX_ELECTION_TITLE_LENGTH = 128;
-export const MAX_ELECTION_CANDIDATE_ID_LENGTH = 64;
-export const MAX_BULK_DELETE_IDS = 100;
 
 export const BasisEmail = z
     .email()
@@ -91,81 +77,6 @@ const TeamPathway = z
 
 export const BooleanString = z.enum(["true", "false"]).transform((s) => s === "true");
 
-export const ZeroToFive = z.number().int().min(0).max(5);
-export const ScoreValues = z.object(
-    Object.keys(rubrics["junior"]).reduce(
-        (obj, key) => ({
-            ...obj,
-            [key]: ZeroToFive,
-        }),
-        {} as Record<keyof (typeof rubrics)["junior"], typeof ZeroToFive>,
-    ),
-);
-
-export const RubricCriterionSchema = z
-    .object({
-        id: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
-        name: z.string().trim().min(1).max(100),
-        description: z.string().max(500),
-        weight: z.number().int().min(1).max(100),
-        minScore: z.number().int().min(0).max(99),
-        maxScore: z.number().int().min(1).max(100),
-    })
-    .refine((criterion) => criterion.maxScore > criterion.minScore, {
-        message: "Maximum score must be higher than minimum score",
-        path: ["maxScore"],
-    });
-
-export const RubricTrackSchema = z
-    .object({
-        name: z.string().trim().min(1).max(80),
-        criteria: z.array(RubricCriterionSchema).min(1).max(20),
-    })
-    .refine(
-        (track) =>
-            new Set(track.criteria.map((criterion) => criterion.id)).size === track.criteria.length,
-        {
-            message: "Criterion IDs must be unique within a track",
-            path: ["criteria"],
-        },
-    )
-    .refine(
-        (track) => track.criteria.reduce((sum, criterion) => sum + criterion.weight, 0) === 100,
-        {
-            message: "Criterion weights must total 100 for each track",
-            path: ["criteria"],
-        },
-    );
-
-export const JudgeCommentGuidanceSchema = z.object({
-    introduction: z.string().trim().min(1).max(300),
-    guidelines: z.array(z.string().trim().min(1).max(240)).min(1).max(10),
-    templates: z
-        .array(
-            z.object({
-                label: z.string().trim().min(1).max(60),
-                body: z.string().trim().min(1).max(1_000),
-            }),
-        )
-        .min(1)
-        .max(8)
-        .refine(
-            (templates) =>
-                new Set(templates.map((template) => template.label.toLocaleLowerCase())).size ===
-                templates.length,
-            { message: "Comment template labels must be unique" },
-        ),
-});
-
-export const RubricDefinitionSchema: z.ZodType<RubricDefinition> = z.object({
-    tracks: z
-        .record(z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/), RubricTrackSchema)
-        .refine((tracks) => Object.keys(tracks).length >= 1 && Object.keys(tracks).length <= 8, {
-            message: "A rubric must contain between 1 and 8 tracks",
-        }),
-    commentGuidance: JudgeCommentGuidanceSchema.optional(),
-});
-
 const DynamicRubricScores = z.record(
     z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
     z.number().int().min(0).max(100),
@@ -193,28 +104,6 @@ export const SubmitTeamScoresRequest = z.object({
     rubric_version_id: z.number().int().positive(),
 });
 
-export const CreateRubricVersionRequest = z
-    .object({
-        name: z.string().trim().min(1).max(100),
-        definition: RubricDefinitionSchema.optional(),
-        copyFromSeasonId: z.coerce.number().int().positive().optional(),
-        sourceTemplateId: z.coerce.number().int().positive().optional(),
-    })
-    .refine(
-        (request) =>
-            Number(request.definition !== undefined) +
-                Number(request.copyFromSeasonId !== undefined) +
-                Number(request.sourceTemplateId !== undefined) ===
-            1,
-        { message: "Provide a rubric definition, prior season, or template" },
-    );
-
-export const CreateRubricTemplateRequest = z.object({
-    name: z.string().trim().min(1).max(100),
-    description: z.string().max(500).optional(),
-    definition: RubricDefinitionSchema,
-});
-
 /** PostgreSQL `integer` upper bound; larger IDs would otherwise reach the driver and 500. */
 export const POSTGRES_INT_MAX = 2_147_483_647;
 export const PositiveIntParam = z.coerce.number().int().positive().finite().max(POSTGRES_INT_MAX);
@@ -222,10 +111,6 @@ export const TeamIdParams = z.object({ id: PositiveIntParam });
 export const TeamUserParams = z.object({ id: PositiveIntParam, user: PositiveIntParam });
 export const UserIdParams = z.object({ id: PositiveIntParam });
 export const JudgingHistoryParams = z.object({ seasonId: PositiveIntParam });
-export const DeepSeekSessionIdParams = z.object({ id: PositiveIntParam });
-export const ApplicationIdParams = z.object({
-    id: z.string().min(1).max(MAX_CLIENT_ID_LENGTH, "Invalid client_id"),
-});
 
 export const GetTeamsQuery = z.object({
     judging: BooleanString.optional(),
@@ -290,246 +175,66 @@ export type TeamInviteParams = z.infer<typeof TeamInviteParams>;
 export const TeamInviteIdParams = z.object({ id: PositiveIntParam });
 export type TeamInviteIdParams = z.infer<typeof TeamInviteIdParams>;
 
-export const MAX_PROFILE_IMAGE_BYTES = 7 * 1024 * 1024; // Base64 JSON fits the app's 10 MiB profile body cap.
-const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
-
-export const formatBytes = (bytes: number, decimals = 2) => {
-    if (bytes === 0) return "0 Bytes";
-    const k = 1024;
-    const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
-};
-
-export const UpdateUserRequest = z.object({
-    name: z.optional(z.string().trim().max(MAX_USER_NAME_LENGTH, "Name is too long")),
-    profile_theme_image: z
-        .union([
-            z
-                .instanceof(File)
-                .refine(
-                    (file) => file.size <= MAX_PROFILE_IMAGE_BYTES,
-                    `The image is too large. Please choose an image smaller than ${formatBytes(MAX_PROFILE_IMAGE_BYTES)}.`,
-                )
-                .refine(
-                    (file) => ACCEPTED_IMAGE_TYPES.includes(file.type),
-                    "Please upload a valid image file (JPEG, PNG, GIF, or WebP)",
-                ),
-            z.string().startsWith("data"),
-            z.null(),
-        ])
-        .optional(),
-});
-export type UpdateUserRequest = z.infer<typeof UpdateUserRequest>;
-
-export const CreateTeamScoresRequest = z.object({
-    reasoning: z
-        .string()
-        .min(10, "Please write more")
-        .max(MAX_REASONING_LENGTH, "Reasoning is too long"),
-    scores: ScoreValues,
-});
-export type CreateTeamScoresRequest = z.infer<typeof CreateTeamScoresRequest>;
-
-export const SubmitVoteRequest = z
+export const RubricCriterionSchema = z
     .object({
-        scores: z
-            .array(z.number().int().min(0).max(5))
-            .max(MAX_VOTE_SCORES, "Too many scores submitted"),
-        reasoning: z.string().max(MAX_REASONING_LENGTH, "You wrote too much!"),
+        id: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/),
+        name: z.string().trim().min(1).max(100),
+        description: z.string().max(500),
+        weight: z.number().int().min(1).max(100),
+        minScore: z.number().int().min(0).max(99),
+        maxScore: z.number().int().min(1).max(100),
     })
-    .refine(({ scores }) => scores.reduce((a, b) => a + b, 0) === 10, "Stars must sum to 10");
-export type SubmitVoteRequest = z.infer<typeof SubmitVoteRequest>;
-
-export const DeleteApplicationsRequest = z.object({
-    ids: z
-        .array(z.string().min(1))
-        .max(
-            MAX_BULK_DELETE_IDS,
-            `Cannot delete more than ${MAX_BULK_DELETE_IDS} applications at once`,
-        ),
-});
-export type DeleteApplicationsRequest = z.infer<typeof DeleteApplicationsRequest>;
-
-export const ManageRedirectUriRequest = z.object({
-    uri: z
-        .string()
-        .min(1, "Redirect URI is required")
-        .url("Invalid URL format")
-        .refine(
-            (u) => {
-                const parsed = new URL(u);
-                if (parsed.username || parsed.password) return false;
-                if (parsed.protocol === "https:") return true;
-                return (
-                    parsed.protocol === "http:" &&
-                    ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)
-                );
-            },
-            { message: "Redirect URI must use https:// or http://localhost" },
-        ),
-});
-export type ManageRedirectUriRequest = z.infer<typeof ManageRedirectUriRequest>;
-
-export const OAuth2TokenRequest = z.object({
-    grant_type: z.literal("authorization_code", {
-        message: "Only 'authorization_code' grant type is supported",
-    }),
-    code: z
-        .string("Authorization code is required")
-        .min(1, "Authorization code is required")
-        .max(MAX_OAUTH2_CODE_LENGTH, "Authorization code is too long"),
-    client_id: z
-        .string("client_id is required")
-        .min(1, "client_id is required")
-        .max(MAX_CLIENT_ID_LENGTH, "client_id is too long"),
-    client_secret: z
-        .string("client_secret is required")
-        .min(1, "client_secret is required")
-        .max(MAX_CLIENT_SECRET_LENGTH, "client_secret is too long"),
-    redirect_uri: z
-        .string()
-        .max(MAX_REDIRECT_URI_LENGTH, "redirect_uri is too long")
-        .optional()
-        .or(z.literal("")),
-    code_verifier: z.string().max(MAX_CODE_VERIFIER_LENGTH, "code_verifier is too long").optional(),
-});
-export type OAuth2TokenRequest = z.infer<typeof OAuth2TokenRequest>;
-export const OAuth2SessionActionRequest = z.object({
-    action: z.enum(
-        ["cancel", "consent", "assume_consent", "deny"],
-        "Actions must be one of 'cancel', 'consent', 'assume_consent', or 'deny'",
-    ),
-});
-export type OAuth2SessionActionRequest = z.infer<typeof OAuth2SessionActionRequest>;
-
-export const SetActiveSeasonRequest = z.object({
-    season_id: z.number().int().positive().max(POSTGRES_INT_MAX).nullable(),
-});
-export type SetActiveSeasonRequest = z.infer<typeof SetActiveSeasonRequest>;
-
-export const UpdateSeasonTweaksRequest = z
-    .object({
-        status: z.enum(["not_started", "in_progress", "voting", "finished", "paused"]).optional(),
-        show_scores: z.boolean().optional(),
-        show_ranking: z.boolean().optional(),
-    })
-    .refine((data) => Object.values(data).some((value) => value !== undefined), {
-        message: "At least one field must be provided",
+    .refine((criterion) => criterion.maxScore > criterion.minScore, {
+        message: "Maximum score must be higher than minimum score",
+        path: ["maxScore"],
     });
-export type UpdateSeasonTweaksRequest = z.infer<typeof UpdateSeasonTweaksRequest>;
 
-export const ElectionVoteRequest = z.object({
-    positions: z
+export const RubricTrackSchema = z
+    .object({
+        name: z.string().trim().min(1).max(80),
+        criteria: z.array(RubricCriterionSchema).min(1).max(20),
+    })
+    .refine(
+        (track) =>
+            new Set(track.criteria.map((criterion) => criterion.id)).size === track.criteria.length,
+        {
+            message: "Criterion IDs must be unique within a track",
+            path: ["criteria"],
+        },
+    )
+    .refine(
+        (track) => track.criteria.reduce((sum, criterion) => sum + criterion.weight, 0) === 100,
+        {
+            message: "Criterion weights must total 100 for each track",
+            path: ["criteria"],
+        },
+    );
+
+export const JudgeCommentGuidanceSchema = z.object({
+    introduction: z.string().trim().min(1).max(300),
+    guidelines: z.array(z.string().trim().min(1).max(240)).min(1).max(10),
+    templates: z
         .array(
             z.object({
-                title: z.string().max(MAX_ELECTION_TITLE_LENGTH, "Position title is too long"),
-                candidates: z
-                    .array(
-                        z.object({
-                            id: z
-                                .string()
-                                .max(MAX_ELECTION_CANDIDATE_ID_LENGTH, "Candidate ID is too long"),
-                            rank: z.number().int().min(1).nullable(),
-                        }),
-                    )
-                    .max(MAX_ELECTION_CANDIDATES, "Too many candidates"),
+                label: z.string().trim().min(1).max(60),
+                body: z.string().trim().min(1).max(1_000),
             }),
         )
-        .max(MAX_ELECTION_POSITIONS, "Too many positions"),
+        .min(1)
+        .max(8)
+        .refine(
+            (templates) =>
+                new Set(templates.map((template) => template.label.toLocaleLowerCase())).size ===
+                templates.length,
+            { message: "Comment template labels must be unique" },
+        ),
 });
-export type ElectionVoteRequest = z.infer<typeof ElectionVoteRequest>;
 
-// ---------------------------------------------------------------------------
-// Admin – hackathon configuration
-// ---------------------------------------------------------------------------
-
-export const HackathonStatusEnum = z.enum([
-    "not_started",
-    "in_progress",
-    "voting",
-    "finished",
-    "paused",
-]);
-
-export const AdminUpdateHackathonRequest = z.object({
-    season_id: z.number().int().positive().max(POSTGRES_INT_MAX).optional(),
-    status: HackathonStatusEnum.optional(),
-    voting_enabled: z.union([z.literal(0), z.literal(1)]).optional(),
-    results_published: z.union([z.literal(0), z.literal(1)]).optional(),
-    judging_open: z.union([z.literal(0), z.literal(1)]).optional(),
-    show_scores: z.union([z.literal(0), z.literal(1)]).optional(),
-    show_ranking: z.union([z.literal(0), z.literal(1)]).optional(),
-    max_votes_per_user: z.number().int().min(0).max(100).optional(),
-    schedule_start: z.string().max(100).nullable().optional(),
-    schedule_end: z.string().max(100).nullable().optional(),
-    start_timestamp: z
-        .number()
-        .int()
-        .nonnegative()
-        .max(8_640_000_000_000_000)
-        .nullish()
-        .transform((v) => v ?? 0)
-        .optional(),
-    end_timestamp: z
-        .number()
-        .int()
-        .nonnegative()
-        .max(8_640_000_000_000_000)
-        .nullish()
-        .transform((v) => v ?? 0)
-        .optional(),
-    voting_start_timestamp: z
-        .number()
-        .int()
-        .nonnegative()
-        .max(8_640_000_000_000_000)
-        .nullish()
-        .transform((v) => v ?? 0)
-        .optional(),
-    voting_end_timestamp: z
-        .number()
-        .int()
-        .nonnegative()
-        .max(8_640_000_000_000_000)
-        .nullish()
-        .transform((v) => v ?? 0)
-        .optional(),
-    results_open_timestamp: z
-        .number()
-        .int()
-        .nonnegative()
-        .max(8_640_000_000_000_000)
-        .nullish()
-        .transform((v) => v ?? 0)
-        .optional(),
-    theme_name: z.string().max(200).nullable().optional(),
-    theme_description: z.string().max(2000).nullable().optional(),
-    announcement: z.string().max(2000).nullable().optional(),
+export const RubricDefinitionSchema: z.ZodType<RubricDefinition> = z.object({
+    tracks: z
+        .record(z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/), RubricTrackSchema)
+        .refine((tracks) => Object.keys(tracks).length >= 1 && Object.keys(tracks).length <= 8, {
+            message: "A rubric must contain between 1 and 8 tracks",
+        }),
+    commentGuidance: JudgeCommentGuidanceSchema.optional(),
 });
-export type AdminUpdateHackathonRequest = z.infer<typeof AdminUpdateHackathonRequest>;
-
-// ---------------------------------------------------------------------------
-// Admin – season management
-// ---------------------------------------------------------------------------
-
-export const CreateSeasonRequest = z.object({
-    name: z.string().trim().min(1).max(200),
-    is_active: z
-        .union([z.literal(0), z.literal(1)])
-        .optional()
-        .default(0),
-    copy_live_settings: z.boolean().optional().default(true),
-});
-export type CreateSeasonRequest = z.infer<typeof CreateSeasonRequest>;
-
-export const UpdateSeasonRequest = z.object({
-    id: z.number().int().positive(),
-    name: z.string().trim().min(1).max(200).optional(),
-    is_active: z.union([z.literal(0), z.literal(1)]).optional(),
-});
-export type UpdateSeasonRequest = z.infer<typeof UpdateSeasonRequest>;
-
-export const UpdateSeasonApprovalRequest = z.object({ approved: z.boolean() });
-export type UpdateSeasonApprovalRequest = z.infer<typeof UpdateSeasonApprovalRequest>;

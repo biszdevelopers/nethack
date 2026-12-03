@@ -29,7 +29,7 @@ function parseStoredScores(raw: string): Record<string, number> | null {
 export default defineEventHandler(
     applyRateLimit(async (event) => {
         const { seasonId } = await getValidatedRouterParams(event, JudgingHistoryParams.parse);
-        const user = await requireUser(event, NethackPermissions.Judging.assignmentsRead);
+        const user = await requireUser(event, NethackPermissions.Evaluations.read);
 
         const season = await getSeasonById(event, seasonId);
         if (!season) throw createError({ statusCode: 404, message: "Season not found." });

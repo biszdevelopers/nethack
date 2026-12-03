@@ -187,8 +187,6 @@ vite.config.ts.timestamp-*
 .vite/
 
 docs
-!server/routes/docs/
-!server/routes/docs/**
 .trae
 .agents
 /artifacts/

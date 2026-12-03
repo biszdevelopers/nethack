@@ -41,9 +41,9 @@ The backup command reads credentials from `DATABASE_URL` in `.env`, refuses to o
 
 ## Live settings and rubrics
 
-PostgreSQL is the only data source for event settings and judging rubrics. Edit the active season in the admin portal to update live status, voting/judging/results switches, visibility, vote limits, announcement, theme, and schedule. Inactive seasons remain independently editable; activating one applies its stored settings in the same PostgreSQL transaction. The rubric editor creates immutable versions in PostgreSQL.
+PostgreSQL stores season identities, inactive-season settings, and immutable rubric versions. Live event settings come exclusively from cached local/remote YAML. PostgreSQL setting values are ignored; database mode is removed. The web moderator portal and mutation APIs remain removed.
 
-Startup migrations preserve previously saved PostgreSQL operational values in the regular settings columns before removing the obsolete overlay column. Existing timestamps, themes, and rubric versions remain in PostgreSQL. File-based configuration, remote configuration URLs, and configuration export commands are no longer supported. Review the stored season settings in the portal after upgrading.
+Startup migrations preserve previously saved PostgreSQL operational values in the regular settings columns before removing the obsolete overlay column. Existing timestamps, themes, and rubric versions remain in PostgreSQL. Local file and HTTPS assets.bisz.dev configuration sources are supported with startup loading and 10-minute background refresh. Configuration export commands remain removed. Review the configured manifest and the active season identity after upgrading.
 
 ## One-time SQLite import
 

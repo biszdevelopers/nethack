@@ -1,3 +1,4 @@
+import { DEFAULT_NETHACK_PERMISSIONS } from "~~/shared/permissions";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -57,7 +58,7 @@ describe("GET /api/auth/session", () => {
         expect(result).toEqual({
             user: { id: 7 },
             expiresAt: 123456,
-            permissions: ["nethack.Chatbot.use"],
+            permissions: DEFAULT_NETHACK_PERMISSIONS,
         });
         expect(JSON.stringify(result)).not.toContain("access-token");
         expect(JSON.stringify(result)).not.toContain("refresh-token");
@@ -79,7 +80,7 @@ describe("GET /api/auth/session", () => {
         expect(mocks.clearSession).toHaveBeenCalledOnce();
     });
 
-    it("expands legacy grants for display-only client gating", async () => {
+    it("adds nethack defaults without returning role strings", async () => {
         mocks.getFreshSession.mockResolvedValue({
             userId: 7,
             tokens: {
@@ -92,9 +93,8 @@ describe("GET /api/auth/session", () => {
 
         await expect(handler({ context: {} })).resolves.toMatchObject({
             permissions: expect.arrayContaining([
-                "participant",
-                "nethack.Profile.updateSelf",
-                "nethack.Projects.submitOwn",
+                "Nethack.Teams.create",
+                "Nethack.Projects.Submissions.create",
             ]),
         });
     });

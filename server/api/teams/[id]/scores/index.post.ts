@@ -18,7 +18,7 @@ export default defineEventHandler(
     applyRateLimit(async (event) => {
         const { id: teamID } = await getValidatedRouterParams(event, TeamIdParams.parse);
 
-        const judge = await requireUser(event, NethackPermissions.Judging.scoresWriteAssigned);
+        const judge = await requireUser(event, NethackPermissions.Evaluations.create);
         const userID = judge.id;
         if (judge.team_id === teamID) {
             throw createError({

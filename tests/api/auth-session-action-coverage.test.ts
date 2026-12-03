@@ -52,7 +52,7 @@ describe("GET /api/auth/session action edges", () => {
         await expect(handler({ context: {}, node: { res: { setHeader } } })).resolves.toEqual({
             user: { id: 42 },
             expiresAt: 1234,
-            permissions: expect.arrayContaining(["nethack.Profile.updateSelf"]),
+            permissions: expect.arrayContaining(["Nethack.Teams.create"]),
         });
         expect(setHeader).toHaveBeenCalledWith("cache-control", "no-store");
     });
