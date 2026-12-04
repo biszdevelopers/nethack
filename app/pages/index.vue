@@ -128,7 +128,6 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
                 <DateTime class="bold" :date="startDate" />
             </template>
             <template v-else>soon</template>
-            .
         </p>
         <template v-else>
             <p class="mb-2">
