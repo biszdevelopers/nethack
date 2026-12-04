@@ -41,7 +41,7 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
             !
         </h1>
         <p class="mb-4">
-            The BIBS-C Network Hackathon brings creativity and technology together as teams turn
+            The BIBS · C Network Hackathon brings creativity and technology together as teams turn
             ideas into prototypes and build for the future with
             <span class="text-primary glow">{{ WEBSITE_NAME }}</span>
             .

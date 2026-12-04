@@ -66,8 +66,8 @@ const PRISTINE_SEASON_SEED = {
     score_curve_preset: "original",
 };
 
-const PRISTINE_TEMPLATE_NAME = "BIBS-C Default";
-const PRISTINE_TEMPLATE_DESCRIPTION = "The original BIBS-C judging rubric.";
+const PRISTINE_TEMPLATE_NAME = "BIBS · C Default";
+const PRISTINE_TEMPLATE_DESCRIPTION = "The original BIBS · C judging rubric.";
 
 /**
  * `db:migrate` also creates the inactive next-season shell. It is part of the

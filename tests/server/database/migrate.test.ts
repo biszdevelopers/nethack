@@ -97,7 +97,7 @@ describe("PostgreSQL migrations", () => {
             events.push("migrations");
         });
 
-        const selectResults: unknown[][] = [[], [{ id: 10, name: "BIBS-C Default" }], []];
+        const selectResults: unknown[][] = [[], [{ id: 10, name: "BIBS · C Default" }], []];
         let selectIndex = 0;
         let databaseInsertIndex = 0;
         const makeInsert = (table: string) => {

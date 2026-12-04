@@ -128,7 +128,7 @@ const season = (id: number, rubric_version_id: number | null = null) => ({
     rubric_version_id,
 });
 
-const template = { id: 10, name: "BIBS-C Default" };
+const template = { id: 10, name: "BIBS · C Default" };
 const rubricVersion = (id: number, season_id: number, version = 1) => ({
     id,
     season_id,
@@ -214,7 +214,7 @@ describe("PostgreSQL default data seeding", () => {
         ).toMatchObject({
             season_id: 1,
             version: 1,
-            name: "BIBS-C Default",
+            name: "BIBS · C Default",
             definition: DEFAULT_RUBRIC_DEFINITION,
             source_template_id: template.id,
         });

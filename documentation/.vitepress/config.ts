@@ -2,7 +2,7 @@ import { defineConfig } from "vitepress";
 
 export default defineConfig({
     title: "nethack",
-    description: "Documentation for the nethack BIBS-C Network Hackathon platform",
+    description: "Documentation for the nethack BIBS · C Network Hackathon platform",
     base: "/docs/",
     lang: "en-US",
     appearance: true,
@@ -111,7 +111,7 @@ export default defineConfig({
         },
         socialLinks: [{ icon: "github", link: "https://github.com/biszdevelopers/nethack" }],
         footer: {
-            message: "BIBS-C Network Hackathon Documentation",
+            message: "BIBS · C Network Hackathon Documentation",
             copyright: "Copyright © 2026-2027 BISZ Developers' Club & BINJ Hack Club",
         },
         outline: {

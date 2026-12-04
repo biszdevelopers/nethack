@@ -41,7 +41,7 @@ const terminalCommands = [
     { type: "output", text: "" },
     { type: "prompt", text: "$ cat docs/welcome.txt" },
     { type: "output", text: "" },
-    { type: "output", text: "BIBS-C Network Hackathon Platform" },
+    { type: "output", text: "BIBS · C Network Hackathon Platform" },
     { type: "output", text: "Season details are managed from the admin portal" },
     { type: "output", text: "" },
     { type: "output", text: "Stack: Nuxt 4 + Nitro + Vue 3 + PostgreSQL" },
@@ -98,7 +98,7 @@ onMounted(() => {
                 <div class="ascii-art hero-art" tabindex="0">{{ asciiBanner }}</div>
                 <h2 class="hero-subtitle">Network Hackathon Platform Docs</h2>
                 <p class="hero-tagline">
-                    BIBS-C Network &nbsp;|&nbsp; Season configuration lives in the admin portal
+                    BIBS · C Network &nbsp;|&nbsp; Season configuration lives in the admin portal
                 </p>
 
                 <div class="hero-status">

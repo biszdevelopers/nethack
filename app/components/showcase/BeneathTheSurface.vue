@@ -4,7 +4,7 @@ useHead({
         {
             name: "description",
             content:
-                "Descend through six award-winning projects from the Beneath the Surface season of the BIBS-C Network Hackathon.",
+                "Descend through six award-winning projects from the Beneath the Surface season of the BIBS · C Network Hackathon.",
         },
     ],
 });

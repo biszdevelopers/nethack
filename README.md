@@ -1,6 +1,6 @@
 # nethack
 
-The BIBS-C Network Hackathon application, focused on **team creation and management**, **judging**, and **showcase**. Built with Nuxt 4, Vue 3, Nuxt UI, PostgreSQL/Drizzle, and basis-auth OIDC.
+The BIBS · C Network Hackathon application, focused on **team creation and management**, **judging**, and **showcase**. Built with Nuxt 4, Vue 3, Nuxt UI, PostgreSQL/Drizzle, and basis-auth OIDC.
 
 ## Application scope
 

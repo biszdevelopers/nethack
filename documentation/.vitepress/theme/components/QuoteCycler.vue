@@ -11,7 +11,7 @@ const quotes = [
     { text: "Talk is cheap. Show me the code.", author: "Linus Torvalds" },
     { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
     { text: "It works on my machine.", author: "Every developer, eventually" },
-    { text: "Hackathons are where dreams compile faster.", author: "BIBS-C Network" },
+    { text: "Hackathons are where dreams compile faster.", author: "BIBS · C Network" },
 ];
 
 const index = ref(0);

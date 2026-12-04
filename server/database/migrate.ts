@@ -96,7 +96,7 @@ export async function seedDefaultSeasonAndRubrics(database: DrizzleDatabase): Pr
             await tx
                 .select()
                 .from(rubricTemplates)
-                .where(eq(rubricTemplates.name, "BIBS-C Default"))
+                .where(eq(rubricTemplates.name, "BIBS · C Default"))
                 .limit(1)
         )[0];
         if (!template) {
@@ -104,8 +104,8 @@ export async function seedDefaultSeasonAndRubrics(database: DrizzleDatabase): Pr
                 await tx
                     .insert(rubricTemplates)
                     .values({
-                        name: "BIBS-C Default",
-                        description: "The original BIBS-C judging rubric.",
+                        name: "BIBS · C Default",
+                        description: "The original BIBS · C judging rubric.",
                         definition: DEFAULT_RUBRIC_DEFINITION,
                         created_at: new Date(),
                         updated_at: new Date(),
@@ -117,7 +117,7 @@ export async function seedDefaultSeasonAndRubrics(database: DrizzleDatabase): Pr
                 await tx
                     .select()
                     .from(rubricTemplates)
-                    .where(eq(rubricTemplates.name, "BIBS-C Default"))
+                    .where(eq(rubricTemplates.name, "BIBS · C Default"))
                     .limit(1)
             )[0];
         }
@@ -154,7 +154,7 @@ export async function seedDefaultSeasonAndRubrics(database: DrizzleDatabase): Pr
                         .values({
                             season_id: season.id,
                             version: 1,
-                            name: "BIBS-C Default",
+                            name: "BIBS · C Default",
                             definition: DEFAULT_RUBRIC_DEFINITION,
                             source_template_id: template?.id,
                             created_at: new Date(),
