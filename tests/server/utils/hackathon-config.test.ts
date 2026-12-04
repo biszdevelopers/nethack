@@ -52,6 +52,11 @@ describe("local event manifest", () => {
         expect(() => parseHackathonConfig(stringify(manifest))).toThrow();
     });
 
+    it.each(["event_title", "event_description"])("requires a non-empty %s", (key) => {
+        manifest[key] = "";
+        expect(() => parseHackathonConfig(stringify(manifest))).toThrow();
+    });
+
     it("rejects aliases, oversized files, and invalid criterion weights", () => {
         expect(() => parseHackathonConfig("a: &x []\nb: *x")).toThrow();
         expect(() => parseHackathonConfig(" ".repeat(65 * 1024))).toThrow();
@@ -77,25 +82,52 @@ describe("YAML event integration", () => {
         const event = await createMockEvent();
         event.context.hackathonConfig = parseHackathonConfig(stringify(manifest));
         await event.context.drizzle.insert(seasons).values([
-            { id: 91, name: "Live", is_active: 1, status: "paused" },
-            { id: 92, name: "Archive", is_active: 0, status: "finished" },
+            {
+                id: 91,
+                name: "Live",
+                is_active: 1,
+                status: "paused",
+                theme_name: "PostgreSQL theme",
+                theme_description: "PostgreSQL theme description",
+            },
+            {
+                id: 92,
+                name: "Archive",
+                is_active: 0,
+                status: "finished",
+                theme_name: "PostgreSQL archive theme",
+                theme_description: "PostgreSQL archive description",
+            },
         ]);
         manifest.status = "in_progress";
+        manifest.event_title = "From YAML event";
+        manifest.event_description = "YAML event description";
         manifest.theme_name = "From YAML";
+        manifest.theme_description = "YAML theme description";
         await writeFile(file, stringify(manifest));
         event.context.hackathonConfig = parseHackathonConfig(stringify(manifest));
         expect(await getHackathon(event)).toMatchObject({
             status: "in_progress",
+            event_title: "From YAML event",
+            event_description: "YAML event description",
             theme_name: "From YAML",
+            theme_description: "YAML theme description",
         });
         expect(await getActiveSeason(event)).toMatchObject({
             id: 91,
+            name: "Live",
             status: "in_progress",
+            event_title: "From YAML event",
+            event_description: "YAML event description",
             theme_name: "From YAML",
+            theme_description: "YAML theme description",
         });
         expect((await getSeasons(event)).find((season) => season.id === 92)).toMatchObject({
             status: "in_progress",
+            event_title: "From YAML event",
+            event_description: "YAML event description",
             theme_name: "From YAML",
+            theme_description: "YAML theme description",
         });
         const rows = await event.context.drizzle.select().from(seasons);
         expect(rows.find((season) => season.id === 91)?.status).toBe("paused");

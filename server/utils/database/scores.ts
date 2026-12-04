@@ -19,7 +19,15 @@ type NewTeamScore = Pick<
 export async function createTeamScores(event: H3Event, scores: NewTeamScore): Promise<TeamScores> {
     return event.context.drizzle.transaction(async (tx) => {
         const seasonQuery = lockForUpdateIfSupported(
-            tx.select().from(seasons).where(eq(seasons.id, scores.season_id)).limit(1),
+            tx
+                .select({
+                    id: seasons.id,
+                    is_active: seasons.is_active,
+                    rubric_version_id: seasons.rubric_version_id,
+                })
+                .from(seasons)
+                .where(eq(seasons.id, scores.season_id))
+                .limit(1),
         );
         const [season] = await seasonQuery;
         // The `judging_open` portal toggle is authoritative and is enforced by

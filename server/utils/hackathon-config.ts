@@ -30,6 +30,8 @@ const configSchema = z.strictObject({
     voting_start_timestamp: timestamp.default(0),
     voting_end_timestamp: timestamp.default(0),
     results_open_timestamp: timestamp.default(0),
+    event_title: z.string().trim().min(1).max(100),
+    event_description: z.string().trim().min(1).max(1000),
     theme_name: z.string().nullable().default(null),
     theme_description: z.string().nullable().default(null),
     announcement: z.string().nullable().default(null),
@@ -40,6 +42,7 @@ const configSchema = z.strictObject({
 });
 
 export type HackathonConfig = z.infer<typeof configSchema>;
+export type HackathonSettings = Omit<HackathonConfig, "rubric">;
 
 export function parseHackathonConfig(source: string): HackathonConfig {
     if (Buffer.byteLength(source) > MAX_CONFIG_BYTES)

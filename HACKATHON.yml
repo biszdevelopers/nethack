@@ -3,23 +3,27 @@
 # voting_* names are retained for historical schedule compatibility.
 
 id: 1
-status: voting
+status: not_started
 voting_enabled: 1
 results_published: 0
 show_scores: 0
 show_ranking: 0
 submitted_count: 0
 max_votes_per_user: 0
-judging_open: 1
-schedule_start: "1895667462000"
-schedule_end: "1895667462000"
-start_timestamp: 1895667462000
-end_timestamp: 1895667462000
-voting_start_timestamp: 1895667462000
-voting_end_timestamp: 1895667462000
-results_open_timestamp: 1895667462000
-theme_name: Beneath The Surface
-theme_description: There is Something beneath the surface...
+judging_open: 0
+schedule_start: "2027-01-15T18:00:00+08:00"
+schedule_end: "2027-01-22T23:59:00+08:00"
+start_timestamp: "2027-01-15T18:00:00+08:00"
+end_timestamp: "2027-01-22T23:59:00+08:00"
+voting_start_timestamp: "2027-01-23T00:00:00+08:00"
+voting_end_timestamp: "2027-01-29T23:59:00+08:00"
+results_open_timestamp: "2027-01-30T00:00:00+08:00"
+event_title: BIBS·C Hackathon Round 1
+event_description: >-
+    The BIBS·C Hackathon brings creativity and technology together as teams turn ideas into prototypes and build for the future.
+theme_name: Patterns
+theme_description: >-
+    Discover how computational methods can identify, generate, and transform patterns in mathematics, nature, technology, and everyday life.
 announcement: ""
 
 rubric:

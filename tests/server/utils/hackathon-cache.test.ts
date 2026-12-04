@@ -17,6 +17,8 @@ const value = (announcement: string) =>
             status: "in_progress",
             start_timestamp: 0,
             end_timestamp: 0,
+            event_title: "Test Event",
+            event_description: "A test event",
             announcement,
         }),
     );

@@ -1,4 +1,6 @@
-export function toPublicSeason(season: Season): PublicSeason {
+import type { LiveSeason } from "~~/server/utils/database/seasons";
+
+export function toPublicSeason(season: LiveSeason): PublicSeason {
     // Allowlist the published phases: an unexpected legacy status must not
     // reveal a theme that the organizer never published.
     const themeIsPublished =
@@ -9,6 +11,8 @@ export function toPublicSeason(season: Season): PublicSeason {
     return {
         id: season.id,
         name: season.name,
+        event_title: season.event_title,
+        event_description: season.event_description,
         is_active: season.is_active,
         status: season.status,
         results_published: season.results_published,

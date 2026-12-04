@@ -51,6 +51,8 @@ describe("GET /api/seasons/active", () => {
         const result = await handler(createEvent());
 
         expect(result).toHaveProperty("status", "not_started");
+        expect(result).toHaveProperty("event_title", "Test Event");
+        expect(result).toHaveProperty("event_description", "A test event");
         expect(result).toHaveProperty("theme_name", null);
         expect(result).toHaveProperty("theme_description", null);
     });

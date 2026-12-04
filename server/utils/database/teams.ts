@@ -178,7 +178,11 @@ export async function createTeam(
         // cannot both pass for two concurrent requests. Re-read the locked row:
         // a concurrent season switch may have deactivated it while we waited.
         const [lockedSeason] = await lockForUpdateIfSupported(
-            tx.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1),
+            tx
+                .select({ is_active: seasons.is_active })
+                .from(seasons)
+                .where(eq(seasons.id, seasonId))
+                .limit(1),
         );
         assertSeasonStillActive(lockedSeason);
 

@@ -261,7 +261,7 @@ export async function calculateSeasonScores(
     // score that commits while the recompute is reading.
     return db.transaction(async (tx) => {
         await lockForUpdateIfSupported(
-            tx.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1),
+            tx.select({ id: seasons.id }).from(seasons).where(eq(seasons.id, seasonId)).limit(1),
         );
         return calculateSeasonScoresWithDatabase(tx, seasonId, true);
     });

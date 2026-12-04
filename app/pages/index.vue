@@ -1,6 +1,6 @@
 <script setup lang="ts">
 useHead({
-    title: `${WEBSITE_NAME}`,
+    title: () => data.value?.event_title ?? WEBSITE_NAME,
 });
 
 const { data, error } = await useApiFetch("/api/seasons/active", { $fetch: globalThis.$fetch });
@@ -25,6 +25,7 @@ const votingEndDate = computed(() => new Date(hackathon.value.voting_end_timesta
 const resultsOpenDate = computed(() => new Date(hackathon.value.results_open_timestamp));
 
 const themeDescription = computed(() => hackathon.value.theme_description || "");
+const eventDescription = computed(() => hackathon.value.event_description);
 const announcement = computed(() => hackathon.value.announcement?.trim() || "");
 const hasStart = computed(() => hackathon.value.start_timestamp > 0);
 const hasEnd = computed(() => hackathon.value.end_timestamp > 0);
@@ -37,14 +38,10 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
     <div class="mt-4">
         <h1 class="text-4xl bold mb-4 glow">
             Welcome to
-            <span class="text-primary">{{ WEBSITE_NAME }}</span>
+            <span class="text-primary">{{ hackathon.event_title }}</span>
             !
         </h1>
-        <p class="mb-4">
-            The BIBS · C Network Hackathon brings creativity and technology together as teams turn
-            ideas into prototypes and build for the future with
-            <span class="text-primary glow">{{ WEBSITE_NAME }}</span>.
-        </p>
+        <p class="mb-4">{{ eventDescription }}</p>
         <p v-if="announcement" class="mb-4 whitespace-pre-wrap text-muted">
             {{ announcement }}
         </p>

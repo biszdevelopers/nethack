@@ -234,7 +234,7 @@ export async function acceptTeamInvite(
         }
 
         const activeSeason = await firstRow(
-            tx.select().from(seasons).where(eq(seasons.is_active, 1)).limit(1),
+            tx.select({ id: seasons.id }).from(seasons).where(eq(seasons.is_active, 1)).limit(1),
         );
         if (!activeSeason || team.season_id !== activeSeason.id) {
             throw createError({

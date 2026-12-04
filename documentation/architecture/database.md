@@ -41,7 +41,7 @@ The legacy singleton (`id = 1`) and its data remain untouched, but the applicati
 | `theme_description` | `TEXT` | Hackathon theme description |
 | `announcement` | `TEXT` | Admin-editable home-page announcement |
 
-Live event settings come exclusively from cached local or remote YAML; database mode is removed. PostgreSQL stores season identities, inactive-season settings, and immutable rubric snapshots. Web moderator endpoints remain removed. Historical tables and migrations remain compatible with existing deployments.
+Live event settings and copy come exclusively from cached local or remote YAML; database mode is removed. PostgreSQL stores season identities, inactive-season settings, and immutable rubric snapshots. Live season reads do not select stored status, schedule, theme, announcement, or visibility columns; those values come from YAML. Stored season names remain archive identities, while the active event title uses YAML `event_title`. Web moderator endpoints remain removed. Historical tables and migrations remain compatible with existing deployments.
 
 Schedule timestamps are epoch milliseconds. PostgreSQL stores them as `BIGINT`; Drizzle's `mode: "number"` keeps the application and API values as JavaScript numbers.
 

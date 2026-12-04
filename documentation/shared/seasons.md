@@ -19,10 +19,10 @@ Every 10 minutes, a background timer attempts a refresh independently of traffic
 
 `HACKATHON_CACHE_PATH` controls the disk backup path, default `assets/hackathon-config-cache.yml`. The backup envelope contains the validated configuration, timestamp, and a hash binding it to its URL/file source. Temporary files are renamed over the destination only after a complete write; invalid or mismatched backups are rejected. If a disk write fails, valid RAM and the previous backup remain usable and a warning is logged. Preserve the file with runtime assets.
 
-YAML is limited to 64 KiB, remote requests to five seconds. Dates accept epoch milliseconds or ISO 8601 with offsets. Historical `voting_*` keys display as judging dates. State transitions remain manual.
+YAML is limited to 64 KiB, remote requests to five seconds. Dates accept epoch milliseconds or ISO 8601 with offsets. Historical `voting_*` keys display as judging dates. State transitions remain manual. All live event copy comes from required `event_title`, `event_description`, `theme_name`, and `theme_description` fields plus the optional `announcement`.
 
 ## Database boundary
 
-Season reads preserve database IDs/names and overlay singleton event settings from RAM. All publication and visibility switches come from YAML; old stored season switches do not control the application. The configuration flow does not write or migrate the `hackathon` table or season setting columns.
+Season reads select only IDs, archive names, active identity, and grading metadata from PostgreSQL, then overlay singleton event settings from RAM. The active event title and description come from YAML; a season's stored name remains only its historical archive identity. All publication and visibility switches come from YAML, and old stored event-setting columns are never selected or used by live reads. The configuration flow does not write or migrate the `hackathon` table or season setting columns.
 
 Existing grading behavior is retained: an optional YAML rubric is materialized into immutable PostgreSQL versions for the active season, with previous drafts/evaluations pinned to their versions. This is grading data, not a source of live event switches. Inactive historical rubric records are preserved. Trusted database operations still choose the active season identity; no moderator portal is restored.

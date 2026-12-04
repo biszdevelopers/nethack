@@ -16,7 +16,9 @@ export default defineEventHandler(
 
         return {
             id: season?.id,
-            name: season?.name,
+            name: hackathon.event_title,
+            event_title: hackathon.event_title,
+            event_description: hackathon.event_description,
             is_active: season?.is_active,
             status: hackathon.status,
             start_timestamp: hackathon.start_timestamp,

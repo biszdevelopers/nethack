@@ -13,6 +13,8 @@ function season(status: string) {
         show_scores: 0,
         show_ranking: 0,
         max_votes_per_user: 0,
+        event_title: "Test Event",
+        event_description: "A test event",
         theme_name: "Hidden theme",
         theme_description: "Hidden description",
         start_timestamp: 0,

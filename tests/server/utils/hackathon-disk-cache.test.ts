@@ -15,7 +15,7 @@ let directory: string;
 let destination: string;
 const config = (announcement: string) =>
     parseHackathonConfig(
-        `status: in_progress\nstart_timestamp: 0\nend_timestamp: 0\nannouncement: ${announcement}`,
+        `status: in_progress\nstart_timestamp: 0\nend_timestamp: 0\nevent_title: Test Event\nevent_description: A test event\nannouncement: ${announcement}`,
     );
 beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "nethack-disk-cache-"));

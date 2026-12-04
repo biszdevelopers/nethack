@@ -32,7 +32,14 @@ export async function resolveLiveRubricVersionId(event: H3Event, season: RubricS
 
     return db.transaction(async (tx) => {
         const [locked] = await lockForUpdateIfSupported(
-            tx.select().from(seasons).where(eq(seasons.id, season.id)),
+            tx
+                .select({
+                    id: seasons.id,
+                    is_active: seasons.is_active,
+                    rubric_version_id: seasons.rubric_version_id,
+                })
+                .from(seasons)
+                .where(eq(seasons.id, season.id)),
         );
         if (!locked || locked.is_active !== 1) return locked?.rubric_version_id ?? null;
         const versions = await tx
@@ -91,7 +98,15 @@ async function validateSubmittedTracks(
 
 export async function getRubricVersionForSeason(event: H3Event, seasonId: number) {
     const season = await firstRow(
-        event.context.drizzle.select().from(seasons).where(eq(seasons.id, seasonId)).limit(1),
+        event.context.drizzle
+            .select({
+                id: seasons.id,
+                is_active: seasons.is_active,
+                rubric_version_id: seasons.rubric_version_id,
+            })
+            .from(seasons)
+            .where(eq(seasons.id, seasonId))
+            .limit(1),
     );
     if (!season) return null;
     const versionId = await resolveLiveRubricVersionId(event, season);

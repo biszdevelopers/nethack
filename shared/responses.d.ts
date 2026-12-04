@@ -96,6 +96,8 @@ interface ScoreFeedbackCriterionResponse {
 interface PublicSeason {
     id: number;
     name: string;
+    event_title: string;
+    event_description: string;
     is_active: number;
     status: string;
     results_published: number;

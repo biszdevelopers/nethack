@@ -98,14 +98,20 @@ describe("GET /api/seasons", () => {
         const liveSeason = result.find((season: PublicSeason) => season.name === "Live Season");
 
         expect(futureSeason).toMatchObject({
+            event_title: "Test Event",
+            event_description: "A test event",
             theme_name: "Test Theme",
             theme_description: "A test theme",
         });
         expect(pausedSeason).toMatchObject({
+            event_title: "Test Event",
+            event_description: "A test event",
             theme_name: "Test Theme",
             theme_description: "A test theme",
         });
         expect(liveSeason).toMatchObject({
+            event_title: "Test Event",
+            event_description: "A test event",
             theme_name: "Test Theme",
             theme_description: "A test theme",
         });
@@ -120,7 +126,9 @@ describe("GET /api/seasons/active", () => {
         const result = await activeGetHandler(createEvent());
 
         expect(result).toHaveProperty("id");
-        expect(result).toHaveProperty("name", "Season 1");
+        expect(result).toHaveProperty("name", "Test Event");
+        expect(result).toHaveProperty("event_title", "Test Event");
+        expect(result).toHaveProperty("event_description", "A test event");
         expect(result).toHaveProperty("status", "in_progress");
         expect(result).toHaveProperty("theme_name", "Test Theme");
     });

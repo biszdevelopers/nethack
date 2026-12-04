@@ -31,6 +31,8 @@ vi.mock("~~/server/utils/hackathon-config", async (importOriginal) => {
                 voting_start_timestamp: 0,
                 voting_end_timestamp: 0,
                 results_open_timestamp: 0,
+                event_title: "Test Event",
+                event_description: "A test event",
                 theme_name: null,
                 theme_description: null,
                 announcement: null,
