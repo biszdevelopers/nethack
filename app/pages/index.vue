@@ -39,8 +39,7 @@ const hasResultsOpen = computed(() => hackathon.value.results_open_timestamp > 0
     <div class="mt-4">
         <h1 class="text-4xl bold mb-4 glow">
             Welcome to
-            <span class="text-primary">{{ hackathon.event_title }}</span>
-            !
+            <span class="text-primary">{{ hackathon.event_title }}</span>!
         </h1>
         <p class="mb-4">{{ eventDescription }}</p>
         <p v-if="announcement" class="mb-4 whitespace-pre-wrap text-muted">
