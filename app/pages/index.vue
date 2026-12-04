@@ -1,12 +1,13 @@
 <script setup lang="ts">
-useHead({
-    title: () => data.value?.event_title ?? WEBSITE_NAME,
-});
-
 const { data, error } = await useApiFetch("/api/seasons/active", { $fetch: globalThis.$fetch });
 if (error.value) {
     throw error.value;
 }
+
+useHead({
+    title: () => data.value?.event_title ?? WEBSITE_NAME,
+});
+
 const hackathon = computed(() => {
     if (!data.value) {
         throw createError({

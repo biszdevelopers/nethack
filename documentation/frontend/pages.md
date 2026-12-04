@@ -4,7 +4,7 @@ The app exposes teams, project submission, judging, and showcase. `/` displays t
 
 ### `/`
 
-The restored home page uses YAML `event_title` and `event_description` for the page title and welcome copy, then shows the YAML announcement, schedule/countdowns, theme reveal, and showcase resource link. It reads `/api/seasons/active`; all rendered event values come from the configured YAML source. Historical `voting_*` timestamp names appear as judging dates. Links to removed pages stay removed.
+The restored home page uses YAML `event_title` and `event_description` for the page title and welcome copy, then shows the YAML announcement, schedule/countdowns, theme reveal, and showcase resource link. It reads `/api/seasons/active`; all rendered event values come from the configured YAML source. The reactive document title is registered after the season fetch initializes its data ref, so client setup can evaluate the title immediately without a temporal dead zone error. Historical `voting_*` timestamp names appear as judging dates. Links to removed pages stay removed.
 
 ### `/showcase`
 

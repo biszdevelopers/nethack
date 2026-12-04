@@ -8,7 +8,7 @@ The BIBS · C Network Hackathon application, focused on **team creation and mana
 - `/dashboard/teams`: create a team, rename it, invite members, revoke invitations, or leave/remove members.
 - `/dashboard/general`: edit and submit the team's project, demo/repository URLs, pathway, and AI-use disclosure.
 - `/judging`, `/judging/continue`, `/judging/history/:seasonId`: authorized judging, draft recovery, immutable rubrics, finalized evaluations, and history.
-- `/showcase`, `/showcase/signal`, `/showcase/beneath-the-surface`, `/showcase/seasons/:id`: public featured projects and season archives. `/` is the home page with the announcement, schedule, countdowns, and theme.
+- `/showcase`, `/showcase/signal`, `/showcase/beneath-the-surface`, `/showcase/seasons/:id`: public featured projects and season archives. `/` is the home page with the announcement, schedule, countdowns, and theme. Its reactive document title is registered after season data initializes.
 
 The moderator portal, hosted wiki/docs routes, peer voting, profile editor/directory, standalone results/rules/contributing pages, Graph integration, media management, and debug/AI tools have been removed along with their API endpoints. Login, logout, session verification, public avatars, team invitations, project submission, season reads, and rubric reads remain because the retained features use them. Judging progress is now `GET /api/judging/summary`; `/api/ballot/*` has been removed.
 
