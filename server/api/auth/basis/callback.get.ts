@@ -53,6 +53,7 @@ export default defineEventHandler(
                 302,
             );
         } catch (error) {
+            console.log(error)
             if (
                 error &&
                 typeof error === "object" &&

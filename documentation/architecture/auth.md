@@ -1,5 +1,5 @@
 ---
-title: Authentication and Authorization
+title: authentication and Authorization
 description: basis-auth login, local sessions, identity linking, RBAC, and resource-token validation.
 ---
 
