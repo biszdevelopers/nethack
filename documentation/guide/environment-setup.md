@@ -12,8 +12,8 @@ Copy the root `.env.example` to `.env`; keep real secrets outside version contro
 | `BASIS_AUTH_COOKIE_SECRET` | Required cookie encryption secret, at least 32 bytes |
 | `BASIS_AUTH_ISSUER` | Exact OIDC issuer |
 | `BASIS_AUTH_CLIENT_ID` / `BASIS_AUTH_CLIENT_SECRET` | Confidential OIDC client credentials |
-| `BASIS_AUTH_RESOURCE` / `BASIS_AUTH_RESOURCE_SECRET` | Resource audience and backchannel credentials |
-| `BASIS_AUTH_INTERNAL_URL` | Private basis-auth verification/state listener |
+| `BASIS_AUTH_RESOURCE` / `BASIS_AUTH_RESOURCE_SECRET` | Resource audience (required) and backchannel credentials (optional) |
+| `BASIS_AUTH_BACKCHANNEL_URL` | Optional full basis-auth webhook proof URL (including path) |
 | `CURRENT_URL_ORIGIN` | Public origin, required in production |
 | `PORT` / `HOST` | Optional listener overrides |
 | `BASIS_AUTH_PICTURE_CACHE_DIR` | Optional provider-avatar cache location |

@@ -33,7 +33,7 @@ beforeEach(() => {
     process.env.BASIS_AUTH_CLIENT_ID = "basishacks";
     process.env.BASIS_AUTH_CLIENT_SECRET = "secret";
     process.env.BASIS_AUTH_RESOURCE = RESOURCE;
-    process.env.BASIS_AUTH_INTERNAL_URL = "http://127.0.0.1:3001";
+    process.env.BASIS_AUTH_BACKCHANNEL_URL = "https://auth.example.test/backchannel/validate";
     process.env.BASIS_AUTH_RESOURCE_SECRET = RESOURCE_SECRET;
     vi.stubGlobal("createError", (input: any) => {
         const error = new Error(input.message);
@@ -53,7 +53,7 @@ describe("basis-auth webhook proof", () => {
             .update("challenge-value", "utf8")
             .digest("hex");
         const [url, init] = fetchMock.mock.calls[0] as [URL, RequestInit];
-        expect(String(url)).toBe("http://127.0.0.1:3001/internal/backchannel/validate");
+        expect(String(url)).toBe("https://auth.example.test/backchannel/validate");
         expect(init.headers).toMatchObject({
             authorization: `Bearer ${RESOURCE_SECRET}`,
             "x-basis-resource": encodeURIComponent(RESOURCE),
@@ -106,8 +106,8 @@ describe("basis-auth webhook proof", () => {
         ).toThrow(/webhook challenge/);
     });
 
-    it("skips the proof when the private listener is not configured", async () => {
-        delete process.env.BASIS_AUTH_INTERNAL_URL;
+    it("skips the proof when the backchannel proof endpoint is not configured", async () => {
+        delete process.env.BASIS_AUTH_BACKCHANNEL_URL;
         delete process.env.BASIS_AUTH_RESOURCE_SECRET;
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
         const fetchMock = vi.fn();

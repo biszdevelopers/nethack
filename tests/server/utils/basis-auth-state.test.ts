@@ -11,7 +11,6 @@ beforeEach(async () => {
     process.env.BASIS_AUTH_CLIENT_ID = "basishacks";
     process.env.BASIS_AUTH_CLIENT_SECRET = "secret";
     process.env.BASIS_AUTH_RESOURCE = RESOURCE;
-    delete process.env.BASIS_AUTH_INTERNAL_URL;
     delete process.env.BASIS_AUTH_RESOURCE_SECRET;
     event = (await createMockEvent()) as any;
 });
@@ -21,23 +20,6 @@ function seedIdentity(subject: string) {
         .prepare("INSERT INTO users(email, auth_issuer, auth_subject) VALUES(?, ?, ?)")
         .bind(`${subject}@example.com`, ISSUER, subject)
         .run();
-}
-
-function configureInternalApi() {
-    process.env.BASIS_AUTH_INTERNAL_URL = "http://127.0.0.1:3001";
-    process.env.BASIS_AUTH_RESOURCE_SECRET = "resource-secret";
-}
-
-function stubUserState(state: { disabled?: boolean; tokensValidAfter?: string | null }) {
-    const fetchMock = vi.fn(
-        async () =>
-            new Response(JSON.stringify({ user: state }), {
-                status: 200,
-                headers: { "content-type": "application/json" },
-            }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-    return fetchMock;
 }
 
 describe("basis-auth access-token revocations", () => {
@@ -105,167 +87,22 @@ describe("basis-auth subject state", () => {
         ).rejects.toMatchObject({ statusCode: 401 });
     });
 
-    it("rejects disabled users and tokens older than the basis-auth barrier", async () => {
-        configureInternalApi();
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        const barrier = new Date((now - 30) * 1000).toISOString();
-
-        stubUserState({ disabled: true });
-        await expect(
-            assertAccessTokenActive(event, { sub: "disabled", iat: now, jti: "c" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-
-        stubUserState({ disabled: false, tokensValidAfter: barrier });
-        await expect(
-            assertAccessTokenActive(event, { sub: "barrier", iat: now - 60, jti: "d" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-    });
-
-    it("accepts an active user and caches the lookup", async () => {
-        configureInternalApi();
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        const fetchMock = stubUserState({ disabled: false, tokensValidAfter: null });
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "active", iat: now, jti: "e" }),
-        ).resolves.toBeUndefined();
-        await expect(
-            assertAccessTokenActive(event, { sub: "active", iat: now, jti: "f" }),
-        ).resolves.toBeUndefined();
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("fails closed when the basis-auth internal listener is unreachable", async () => {
-        configureInternalApi();
-        vi.resetModules();
-        vi.stubEnv("NODE_ENV", "production");
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => {
-                throw new Error("connect ECONNREFUSED");
-            }),
-        );
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "unreachable", iat: now, jti: "g" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-    });
-
-    it("fails closed on a non-404 user-state response and backs off", async () => {
-        configureInternalApi();
-        vi.resetModules();
+    it("validates production sessions without a network user-state lookup", async () => {
         vi.stubEnv("NODE_ENV", "production");
         vi.stubEnv("CURRENT_URL_ORIGIN", "https://hacks.example.test");
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        const fetchMock = vi.fn(async () => new Response(null, { status: 503 }));
-        vi.stubGlobal("fetch", fetchMock);
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "unavailable", iat: now, jti: "i" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        await expect(
-            assertAccessTokenActive(event, { sub: "unavailable", iat: now, jti: "j" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("does not block a healthy subject when another subject is backing off", async () => {
-        configureInternalApi();
-        vi.resetModules();
-        vi.stubEnv("NODE_ENV", "production");
-        vi.stubEnv("CURRENT_URL_ORIGIN", "https://hacks.example.test");
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        const fetchMock = vi.fn(async (request: Request | URL | string) => {
-            const url = String(request);
-            return url.includes("failing")
-                ? new Response(null, { status: 503 })
-                : new Response(JSON.stringify({ user: { disabled: false } }), { status: 200 });
+        const fetchMock = vi.fn(() => {
+            throw new Error("Network unavailable");
         });
         vi.stubGlobal("fetch", fetchMock);
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "failing", iat: now, jti: "backoff-1" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        // A different subject must still be looked up rather than rejected by
-        // the failing subject's backoff window.
-        await expect(
-            assertAccessTokenActive(event, { sub: "healthy", iat: now, jti: "backoff-2" }),
-        ).resolves.toBeUndefined();
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it("treats an unknown subject as definitive and retries on the next request", async () => {
-        configureInternalApi();
-        vi.resetModules();
-        vi.stubEnv("NODE_ENV", "production");
-        vi.stubEnv("CURRENT_URL_ORIGIN", "https://hacks.example.test");
         const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        const fetchMock = vi.fn(async () => new Response(null, { status: 404 }));
-        vi.stubGlobal("fetch", fetchMock);
-
+        seedIdentity("active");
         await expect(
-            assertAccessTokenActive(event, { sub: "missing", iat: now, jti: "k" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        await expect(
-            assertAccessTokenActive(event, { sub: "missing", iat: now, jti: "l" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-
-    it("honours a Date-valued barrier returned by the private listener", async () => {
-        configureInternalApi();
-        vi.resetModules();
-        vi.stubEnv("NODE_ENV", "development");
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(
-                async () =>
-                    ({
-                        ok: true,
-                        body: null,
-                        json: async () => ({
-                            user: {
-                                disabled: false,
-                                tokensValidAfter: new Date((now - 30) * 1000),
-                            },
-                        }),
-                    }) as unknown as Response,
-            ),
-        );
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "dated", iat: now - 60, jti: "m" }),
-        ).rejects.toMatchObject({ statusCode: 401 });
-        await expect(
-            assertAccessTokenActive(event, { sub: "dated", iat: now, jti: "n" }),
-        ).resolves.toBeUndefined();
-    });
-
-    it("keeps a loopback instance usable when the remote listener is not routable", async () => {
-        configureInternalApi();
-        vi.resetModules();
-        vi.stubEnv("NODE_ENV", "production");
-        vi.stubEnv("CURRENT_URL_ORIGIN", "http://localhost:3000");
-        const { assertAccessTokenActive } = await import("~~/server/utils/basis-auth-state");
-        const now = Math.floor(Date.now() / 1000);
-        vi.stubGlobal(
-            "fetch",
-            vi.fn(async () => {
-                throw new Error("connect ECONNREFUSED");
+            assertAccessTokenActive(event, {
+                sub: "active",
+                iat: Math.floor(Date.now() / 1000),
+                jti: "active-token",
             }),
-        );
-
-        await expect(
-            assertAccessTokenActive(event, { sub: "unreachable", iat: now, jti: "h" }),
         ).resolves.toBeUndefined();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });

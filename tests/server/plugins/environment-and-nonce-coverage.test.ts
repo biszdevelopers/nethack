@@ -20,7 +20,7 @@ const baseline = () => {
     vi.stubEnv("BASIS_AUTH_CLIENT_SECRET", "secret");
     vi.stubEnv("BASIS_AUTH_RESOURCE", "resource");
     vi.stubEnv("BASIS_AUTH_RESOURCE_SECRET", "resource-secret");
-    vi.stubEnv("BASIS_AUTH_INTERNAL_URL", "http://127.0.0.1:3001");
+    vi.stubEnv("BASIS_AUTH_BACKCHANNEL_URL", "https://auth.example.test/backchannel/validate");
     vi.stubEnv("CURRENT_URL_ORIGIN", "https://site.example.test");
     vi.stubEnv("TRUSTED_PROXY_HOPS", "0");
     vi.stubEnv("MICROSOFT_TENANT_ID", "");
@@ -92,56 +92,30 @@ describe("environment validation plugin", () => {
         expect(error).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_CLIENT_SECRET"));
     });
 
-    it("rejects missing production backchannel settings", async () => {
+    it("accepts production without optional backchannel settings", async () => {
         vi.stubEnv("NODE_ENV", "production");
         vi.stubEnv("BASIS_AUTH_RESOURCE_SECRET", "");
+        vi.stubEnv("BASIS_AUTH_BACKCHANNEL_URL", "");
+        await runPlugin();
+    });
+
+    it("rejects a non-HTTP basis-auth backchannel URL", async () => {
+        vi.stubEnv("NODE_ENV", "production");
+        vi.stubEnv("BASIS_AUTH_BACKCHANNEL_URL", "ftp://127.0.0.1:3001");
         const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
         await expectExit();
 
-        expect(error).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_RESOURCE_SECRET"));
+        expect(error).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_BACKCHANNEL_URL"));
     });
 
-    it("warns instead of exiting for a loopback production build without backchannel settings", async () => {
+    it("warns in development for a non-HTTP basis-auth backchannel URL", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        vi.stubEnv("NODE_ENV", "production");
-        vi.stubEnv("CURRENT_URL_ORIGIN", "http://127.0.0.1:3005");
-        vi.stubEnv("HOST", "127.0.0.1");
-        vi.stubEnv("BASIS_AUTH_RESOURCE_SECRET", "");
-        vi.stubEnv("BASIS_AUTH_INTERNAL_URL", "");
+        vi.stubEnv("BASIS_AUTH_BACKCHANNEL_URL", "ftp://127.0.0.1:3001");
 
         await runPlugin();
 
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("14408"));
-    });
-
-    it("rejects a non-HTTP internal basis-auth URL", async () => {
-        vi.stubEnv("NODE_ENV", "production");
-        vi.stubEnv("BASIS_AUTH_INTERNAL_URL", "ftp://127.0.0.1:3001");
-        const error = vi.spyOn(console, "error").mockImplementation(() => {});
-
-        await expectExit();
-
-        expect(error).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_INTERNAL_URL"));
-    });
-
-    it("warns in development when the backchannel settings are absent", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        vi.stubEnv("BASIS_AUTH_RESOURCE_SECRET", "");
-        vi.stubEnv("BASIS_AUTH_INTERNAL_URL", "");
-
-        await runPlugin();
-
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("14408"));
-    });
-
-    it("warns in development for a non-HTTP internal basis-auth URL", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        vi.stubEnv("BASIS_AUTH_INTERNAL_URL", "ftp://127.0.0.1:3001");
-
-        await runPlugin();
-
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_INTERNAL_URL"));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("BASIS_AUTH_BACKCHANNEL_URL"));
     });
 
     it("rejects an invalid public production origin", async () => {

@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import type { H3Event } from "h3";
 import type { JWTPayload } from "jose";
-import { getBasisAuthConfig, getBasisAuthInternalConfig } from "./basis-auth";
+import { getBasisAuthConfig, getBasisAuthBackchannelConfig } from "./basis-auth";
 import { verifyBasisAuthJwt } from "./basis-auth-jwks";
 import { endBasisAuthSubjectSessions, revokeAccessToken } from "./basis-auth-state";
 
@@ -28,17 +28,17 @@ async function verifyEventToken(token: string, typ: string): Promise<JWTPayload>
  * 202 first, so this runs after the response and only logs its own failures.
  */
 export async function sendBasisAuthWebhookProof(nonce: string, challenge: string): Promise<void> {
-    const config = getBasisAuthInternalConfig();
+    const config = getBasisAuthBackchannelConfig();
     if (!config) {
         console.warn(
-            "basis-auth webhook verification skipped: BASIS_AUTH_INTERNAL_URL and BASIS_AUTH_RESOURCE_SECRET are not configured",
+            "basis-auth webhook verification skipped: BASIS_AUTH_BACKCHANNEL_URL and BASIS_AUTH_RESOURCE_SECRET are not configured",
         );
         return;
     }
     const challengeHash = createHmac("sha256", config.resourceSecret)
         .update(challenge, "utf8")
         .digest("hex");
-    const response = await fetch(new URL("/internal/backchannel/validate", config.internalUrl), {
+    const response = await fetch(new URL(config.backchannelUrl), {
         method: "POST",
         headers: {
             authorization: `Bearer ${config.resourceSecret}`,

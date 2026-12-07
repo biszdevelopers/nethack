@@ -22,7 +22,7 @@ cp .env.example .env
 bun run dev --https
 ```
 
-Configure `DATABASE_URL`, `BASIS_AUTH_COOKIE_SECRET` (at least 32 bytes), `BASIS_AUTH_ISSUER`, `BASIS_AUTH_CLIENT_ID`, `BASIS_AUTH_CLIENT_SECRET`, `BASIS_AUTH_RESOURCE`, `BASIS_AUTH_RESOURCE_SECRET`, and `BASIS_AUTH_INTERNAL_URL`. Set `CURRENT_URL_ORIGIN` to the public app origin and register its `/api/auth/basis/callback` and `/api/auth/basis/backchannel` URLs with basis-auth. Local HTTPS development uses `https://localhost:24598`.
+Configure `DATABASE_URL`, `BASIS_AUTH_COOKIE_SECRET` (at least 32 bytes), `BASIS_AUTH_ISSUER`, `BASIS_AUTH_CLIENT_ID`, `BASIS_AUTH_CLIENT_SECRET`, and `BASIS_AUTH_RESOURCE`. Set `CURRENT_URL_ORIGIN` to the public app origin and register its `/api/auth/basis/callback` URL with basis-auth. Backchannel registration at `/api/auth/basis/backchannel` is optional; apps without it receive shorter-lived access tokens. Configure `BASIS_AUTH_RESOURCE_SECRET` and `BASIS_AUTH_BACKCHANNEL_URL` only when enabling webhook registration. `BASIS_AUTH_BACKCHANNEL_URL` is the full webhook proof endpoint supplied by basis-auth, including its path. Sessions use JWT verification and locally stored signed backchannel revocations; no user-state polling is required. Local HTTPS development uses `https://localhost:24598`.
 
 `DATABASE_POOL_MAX` defaults to 10 (range 2–64). Graph and DeepSeek credentials are no longer used. Production variables belong in the server environment; see `.env.example` for optional settings.
 

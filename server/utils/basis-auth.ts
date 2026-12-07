@@ -123,16 +123,15 @@ export function getBasisAuthCallbackUrl(): string {
 }
 
 /**
- * Private listener settings. The backchannel receiver cannot verify a webhook
- * or receive events without them, so production treats them as required.
+ * Webhook proof endpoint and credentials, optional for webhook registration.
  */
-export function getBasisAuthInternalConfig():
-    | { internalUrl: string; resourceSecret: string }
+export function getBasisAuthBackchannelConfig():
+    | { backchannelUrl: string; resourceSecret: string }
     | undefined {
-    const internalUrl = process.env.BASIS_AUTH_INTERNAL_URL?.trim();
+    const backchannelUrl = process.env.BASIS_AUTH_BACKCHANNEL_URL?.trim();
     const resourceSecret = process.env.BASIS_AUTH_RESOURCE_SECRET?.trim();
-    if (!internalUrl || !resourceSecret) return undefined;
-    return { internalUrl: internalUrl.replace(/\/+$/, ""), resourceSecret };
+    if (!backchannelUrl || !resourceSecret) return undefined;
+    return { backchannelUrl: backchannelUrl, resourceSecret };
 }
 
 export function sanitizePostLoginRedirect(value?: unknown): string | undefined {
